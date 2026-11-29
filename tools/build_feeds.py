@@ -180,6 +180,8 @@ def image(e):
 # ---------------------------------------------------------------- fetching
 
 JSON_KINDS = ("hf_papers", "hf_models", "hf_spaces")
+# Spaces: skip copies of other demos and anything for faking or undressing people.
+SPACE_SKIP_RE = re.compile(r"revamp|duplicate|clone|copy|-v\d+$|face-?swap|deepfake|nsfw|nude|undress|porn|hentai", re.I)
 # Copies of someone else's model (quantized, uncensored, converted) are not news of their own.
 REUPLOAD_RE = re.compile(r"gguf|uncensored|abliterated|\bawq\b|gptq|\bmlx\b|exl[23]|\bfp8\b|\bint[48]\b|\b[48]-?bit\b|"
                          r"quant|\bbnb\b|gsq|onnx|heretic", re.I)
@@ -422,6 +424,13 @@ def build_repos(sources, fetched, state):
             for v in c["via"]:
                 if v not in st.setdefault("via", []):
                     st["via"].append(v)
+    # Forget sources that were removed, and repos that only they found.
+    live = {s["id"] for s in sources}
+    for key in list(known):
+        st = known[key]
+        st["via"] = [v for v in st.get("via", []) if v in live]
+        if not st["via"]:
+            del known[key]
     cutoff = NOW - KEEP_DAYS["repos"] * DAY
     for key in [k for k, st in known.items() if st.get("first", NOW) < cutoff and k not in cands]:
         del known[key]
@@ -475,6 +484,8 @@ def hf_model_items(sources, fetched, state):
                     return True
                 return any(t.startswith("base_model:finetune:") and t.split(":", 2)[2].lower() in names for t in tags)
             rows = [m for m in rows if not REUPLOAD_RE.search(m.get("id") or "") and not copy_of_listed(m)]
+        else:
+            rows = [m for m in rows if not SPACE_SKIP_RE.search(m.get("id") or "")]
         for m in rows[:src.get("top", 15)]:
             mid = m.get("id") or m.get("modelId")
             if not mid or "/" not in mid:
