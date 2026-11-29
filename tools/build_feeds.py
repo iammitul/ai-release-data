@@ -205,7 +205,7 @@ def fetch_source(src):
 
 def items_from(src, entries):
     out = []
-    for e in entries[:40]:
+    for e in entries[:src.get("max", 40)]:
         link, title = e.get("link"), text(e.get("title"))
         if not link or not title:
             continue
