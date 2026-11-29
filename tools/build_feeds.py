@@ -181,7 +181,7 @@ def image(e):
 
 JSON_KINDS = ("hf_papers", "hf_models", "hf_spaces")
 # Spaces: skip copies of other demos and anything for faking or undressing people.
-SPACE_SKIP_RE = re.compile(r"revamp|duplicate|clone|copy|-v\d+$|face-?swap|deepfake|nsfw|nude|undress|porn|hentai", re.I)
+SPACE_SKIP_RE = re.compile(r"revamp|duplicate|clone|copy|-v\d+$|face-?swap|deepfake|nsfw|nude|undress|porn|hentai|eros|erotic|lewd|spicy|uncensored|18\+", re.I)
 # Copies of someone else's model (quantized, uncensored, converted) are not news of their own.
 REUPLOAD_RE = re.compile(r"gguf|uncensored|abliterated|\bawq\b|gptq|\bmlx\b|exl[23]|\bfp8\b|\bint[48]\b|\b[48]-?bit\b|"
                          r"quant|\bbnb\b|gsq|onnx|heretic", re.I)
