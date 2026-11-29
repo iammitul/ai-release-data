@@ -179,6 +179,9 @@ def image(e):
 
 # ---------------------------------------------------------------- fetching
 
+JSON_KINDS = ("hf_papers", "hf_models")
+
+
 def fetch_source(src):
     """Returns (entries, used_url, error). Entries are feedparser entries or dicts for APIs."""
     urls = src["url"] if isinstance(src["url"], list) else [src["url"]]
@@ -186,10 +189,10 @@ def fetch_source(src):
     attempts = [(u, ua) for u in urls for ua in (None, BROWSER_UA)]
     for u, ua in attempts:
         try:
-            raw = get(u, accept="application/json" if src.get("kind") == "hf_papers"
+            raw = get(u, accept="application/json" if src.get("kind") in JSON_KINDS
                       else "application/rss+xml, application/atom+xml, application/xml, text/xml, */*",
                       headers={"User-Agent": ua} if ua else None)
-            if src.get("kind") == "hf_papers":
+            if src.get("kind") in JSON_KINDS:
                 return json.loads(raw), u, None
             parsed = feedparser.parse(raw)
             if not parsed.entries:
@@ -327,6 +330,8 @@ def repo_candidates(sources, fetched):
     for src in sources:
         entries = fetched[src["id"]][0]
         names = []
+        if src.get("kind") == "hf_models":
+            continue
         if src.get("kind") == "hf_papers":
             for x in entries if isinstance(entries, list) else []:
                 p = x.get("paper") or {}
@@ -440,11 +445,53 @@ def build_repos(sources, fetched, state):
                 it["gain"] = hist[today] - hist[older[0]]
                 it["gainDays"] = max(1, round(age(older[0]) / DAY))
         items.append({k: v for k, v in it.items() if v not in (None, "", [])})
+    items += hf_model_items(sources, fetched, state)
     items.sort(key=lambda i: i["ts"], reverse=True)
     items = items[:CAP["repos"]]
     save("repos.json", {"updated": NOW, "items": items})
     log(f"repos: {len(cands)} candidates, {calls} GitHub lookups, {len(items)} shown")
     return len(items), len(cands), calls
+
+
+def hf_model_items(sources, fetched, state):
+    """Hugging Face trending models as Repos cards. Only the current top few show; likes stand in for stars."""
+    known = state.setdefault("hf", {})
+    today = time.strftime("%Y-%m-%d", time.gmtime(NOW))
+    out, current = [], set()
+    for src in sources:
+        if src.get("kind") != "hf_models":
+            continue
+        entries = fetched[src["id"]][0]
+        rows = entries if isinstance(entries, list) else []
+        for m in rows[:src.get("top", 15)]:
+            mid = m.get("id") or m.get("modelId")
+            if not mid or "/" not in mid:
+                continue
+            current.add(mid)
+            st = known.setdefault(mid, {"first": NOW})
+            likes, downloads = m.get("likes") or 0, m.get("downloads") or 0
+            hist = st.setdefault("likes", {})
+            hist[today] = likes
+            for d in sorted(hist)[:-10]:
+                del hist[d]
+            org = mid.split("/")[0]
+            kind = (m.get("pipeline_tag") or "").replace("-", " ").capitalize() or None
+            tags = m.get("tags") or []
+            lic = next((t.split(":", 1)[1] for t in tags if t.startswith("license:")), None)
+            what = f"{kind} model" if kind else "Model"
+            it = {"id": "hf:" + mid, "src": src["id"], "via": [src["id"]], "title": mid,
+                  "summary": f"{what} from {org}, trending on Hugging Face. {downloads:,} downloads in the last month.",
+                  "url": f"https://huggingface.co/{mid}", "ts": st["first"], "seen": st["first"],
+                  "stars": likes, "lang": kind, "license": lic}
+            older = [d for d in sorted(hist) if d != today and
+                     NOW - calendar.timegm(time.strptime(d, "%Y-%m-%d")) <= 7.5 * DAY]
+            if older and likes > hist[older[0]]:
+                it["gain"] = likes - hist[older[0]]
+                it["gainDays"] = max(1, round((NOW - calendar.timegm(time.strptime(older[0], "%Y-%m-%d"))) / DAY))
+            out.append({k: v for k, v in it.items() if v not in (None, "", [])})
+    for mid in [k for k in known if k not in current and NOW - known[k].get("first", NOW) > 30 * DAY]:
+        del known[mid]
+    return out
 
 
 # ---------------------------------------------------------------- prices

@@ -53,5 +53,6 @@
   {"id": "show-hn-github", "name": "Show HN", "tab": "repos", "group": "Communities", "home": "https://news.ycombinator.com/show", "url": "https://hnrss.org/show?points=30", "desc": "Open source launches on Hacker News"},
   {"id": "simon-willison-repos", "name": "Simon Willison", "tab": "repos", "group": "Writers", "home": "https://simonwillison.net/", "url": "https://simonwillison.net/atom/everything/", "desc": "Tools he tried and wrote about"},
   {"id": "ainews-repos", "name": "AINews (Latent Space)", "tab": "repos", "group": "Writers", "home": "https://latent.space/news/", "url": "https://latent.space/feeds/news.xml", "desc": "Repos from the daily recap"},
-  {"id": "marktechpost-repos", "name": "MarkTechPost", "tab": "repos", "group": "Writers", "home": "https://www.marktechpost.com/", "url": "https://www.marktechpost.com/feed/", "desc": "Newly open sourced projects"}
+  {"id": "marktechpost-repos", "name": "MarkTechPost", "tab": "repos", "group": "Writers", "home": "https://www.marktechpost.com/", "url": "https://www.marktechpost.com/feed/", "desc": "Newly open sourced projects"},
+  {"id": "hf-trending", "name": "Hugging Face trending", "tab": "repos", "group": "Trending", "home": "https://huggingface.co/models?sort=trending", "url": "https://huggingface.co/api/models?sort=trendingScore&direction=-1&limit=15", "kind": "hf_models", "desc": "Models people are downloading and liking right now", "top": 15, "on": false}
 ]
