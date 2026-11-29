@@ -203,7 +203,28 @@ def fetch_source(src):
 
 # ---------------------------------------------------------------- news and products
 
+def paper_entries(src, raw):
+    """Hugging Face daily papers JSON -> feed-like entries; keeps the well-upvoted ones."""
+    out = []
+    for x in raw if isinstance(raw, list) else []:
+        p = x.get("paper") or {}
+        pid, votes = p.get("id"), p.get("upvotes") or 0
+        if not pid or votes < src.get("min_upvotes", 25):
+            continue
+        stamp = x.get("publishedAt") or p.get("publishedAt")
+        try:
+            ts = time.strptime(stamp[:19], "%Y-%m-%dT%H:%M:%S") if stamp else None
+        except ValueError:
+            ts = None
+        out.append({"link": f"https://huggingface.co/papers/{pid}", "title": x.get("title") or p.get("title"),
+                    "summary": p.get("ai_summary") or p.get("summary") or "", "published_parsed": ts,
+                    "media_thumbnail": [{"url": x["thumbnail"]}] if x.get("thumbnail") else []})
+    return out
+
+
 def items_from(src, entries):
+    if src.get("kind") == "hf_papers":
+        entries = paper_entries(src, entries)
     out = []
     for e in entries[:src.get("max", 40)]:
         link, title = e.get("link"), text(e.get("title"))
