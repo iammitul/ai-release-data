@@ -17,7 +17,7 @@ DAY = 86400
 UA = "AIReleaseTrackerBot/1.0 (+https://github.com/iammitul/ai-release-data)"
 BROWSER_UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36 AIReleaseTracker"
 TOKEN = os.environ.get("GH_TOKEN", "")
-KEEP_DAYS = {"news": 7, "products": 21, "repos": 30}
+KEEP_DAYS = {"news": 5, "products": 15, "repos": 15}
 # Lab blogs post rarely, so they keep a longer window (and a few posts each) instead of vanishing after a week.
 LAB_DAYS, LAB_MAX = 30, 6
 
