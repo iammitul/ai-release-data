@@ -179,7 +179,10 @@ def image(e):
 
 # ---------------------------------------------------------------- fetching
 
-JSON_KINDS = ("hf_papers", "hf_models")
+JSON_KINDS = ("hf_papers", "hf_models", "hf_spaces")
+# Copies of someone else's model (quantized, uncensored, converted) are not news of their own.
+REUPLOAD_RE = re.compile(r"gguf|uncensored|abliterated|\bawq\b|gptq|\bmlx\b|exl[23]|\bfp8\b|\bint[48]\b|\b[48]-?bit\b|"
+                         r"quant|\bbnb\b|gsq|onnx|heretic", re.I)
 
 
 def fetch_source(src):
@@ -330,7 +333,7 @@ def repo_candidates(sources, fetched):
     for src in sources:
         entries = fetched[src["id"]][0]
         names = []
-        if src.get("kind") == "hf_models":
+        if src.get("kind") in ("hf_models", "hf_spaces"):
             continue
         if src.get("kind") == "hf_papers":
             for x in entries if isinstance(entries, list) else []:
@@ -459,13 +462,43 @@ def hf_model_items(sources, fetched, state):
     today = time.strftime("%Y-%m-%d", time.gmtime(NOW))
     out, current = [], set()
     for src in sources:
-        if src.get("kind") != "hf_models":
+        space = src.get("kind") == "hf_spaces"
+        if src.get("kind") not in ("hf_models", "hf_spaces"):
             continue
         entries = fetched[src["id"]][0]
         rows = entries if isinstance(entries, list) else []
+        if not space:
+            names = {(m.get("id") or "").lower() for m in rows}
+            def copy_of_listed(m):
+                tags = m.get("tags") or []
+                if any(t.startswith(("base_model:quantized:", "base_model:adapter:", "base_model:merge:")) for t in tags):
+                    return True
+                return any(t.startswith("base_model:finetune:") and t.split(":", 2)[2].lower() in names for t in tags)
+            rows = [m for m in rows if not REUPLOAD_RE.search(m.get("id") or "") and not copy_of_listed(m)]
         for m in rows[:src.get("top", 15)]:
             mid = m.get("id") or m.get("modelId")
             if not mid or "/" not in mid:
+                continue
+            if space:
+                current.add("spaces/" + mid)
+                st = known.setdefault("spaces/" + mid, {"first": NOW})
+                hist = st.setdefault("likes", {})
+                likes = m.get("likes") or 0
+                hist[today] = likes
+                for d in sorted(hist)[:-10]:
+                    del hist[d]
+                sdk = {"gradio": "Gradio app", "streamlit": "Streamlit app", "docker": "Docker app",
+                       "static": "Web app"}.get((m.get("sdk") or "").lower(), "App")
+                it = {"id": "hfs:" + mid, "src": src["id"], "via": [src["id"]], "title": mid,
+                      "summary": f"Live AI demo from {mid.split('/')[0]}, trending on Hugging Face. Try it in your browser.",
+                      "url": f"https://huggingface.co/spaces/{mid}", "ts": st["first"], "seen": st["first"],
+                      "stars": likes, "lang": sdk}
+                older = [d for d in sorted(hist) if d != today and
+                         NOW - calendar.timegm(time.strptime(d, "%Y-%m-%d")) <= 7.5 * DAY]
+                if older and likes > hist[older[0]]:
+                    it["gain"] = likes - hist[older[0]]
+                    it["gainDays"] = max(1, round((NOW - calendar.timegm(time.strptime(older[0], "%Y-%m-%d"))) / DAY))
+                out.append(it)
                 continue
             current.add(mid)
             st = known.setdefault(mid, {"first": NOW})
