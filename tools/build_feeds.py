@@ -19,7 +19,9 @@ BROWSER_UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Ge
 TOKEN = os.environ.get("GH_TOKEN", "")
 KEEP_DAYS = {"news": 5, "products": 15, "repos": 15}
 # Lab blogs post rarely, so they keep a longer window (and a few posts each) instead of vanishing after a week.
-LAB_DAYS, LAB_MAX = 30, 6
+LAB_DAYS, LAB_MAX = 15, 6
+LAB_MIN, LAB_FLOOR_DAYS = 2, 60   # a quiet lab still shows its latest 2 posts from the last 60 days
+PER_DAY = 5                       # no source gets more than 5 cards a day
 
 
 def is_lab(src):
@@ -282,7 +284,7 @@ def build_tab(tab, sources, fetched):
                 it["seen"] = min(it["seen"], it["ts"])
             if lab and kept >= LAB_MAX and it["ts"] < base_cutoff:
                 continue
-            if it["ts"] >= cutoff:
+            if it["ts"] >= cutoff or (lab and kept < LAB_MIN and it["ts"] >= NOW - LAB_FLOOR_DAYS * DAY):
                 merged[it["id"]] = it
                 kept += 1
         fetched[src["id"]][3]["kept"] = kept
@@ -304,6 +306,14 @@ def build_tab(tab, sources, fetched):
         merged[pid] = it
     labs = {s["id"] for s in sources if is_lab(s)}
     ranked = sorted(merged.values(), key=lambda i: i["ts"], reverse=True)
+    # Busy sites: keep each source's newest few per day so one site can't flood the tab.
+    per_day, capped = {}, []
+    for i in ranked:
+        k = (i["src"], time.strftime("%Y-%m-%d", time.gmtime(i["ts"])))
+        per_day[k] = per_day.get(k, 0) + 1
+        if per_day[k] <= PER_DAY:
+            capped.append(i)
+    ranked = capped
     others = [i for i in ranked if i["src"] not in labs][:CAP[tab]]
     items = sorted(others + [i for i in ranked if i["src"] in labs], key=lambda i: i["ts"], reverse=True)
     for i in items:
