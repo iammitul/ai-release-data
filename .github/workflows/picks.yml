@@ -1,0 +1,53 @@
+name: Picks
+
+# Started by the phone shortcut: adds or removes one of the developer's picks,
+# then rebuilds the feeds so the card shows (or goes) in about two minutes.
+
+on:
+  workflow_dispatch:
+    inputs:
+      text:
+        description: "Shared text or link"
+        required: true
+      tab:
+        description: "news, products, repos or remove"
+        required: true
+      note:
+        description: "Optional note (the title for Instagram)"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: picks
+  cancel-in-progress: false
+
+jobs:
+  pick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Update picks.json
+        env:
+          TEXT: ${{ inputs.text }}
+          TAB: ${{ inputs.tab }}
+          NOTE: ${{ inputs.note }}
+        run: python3 tools/picks.py "$TEXT" "$TAB" "$NOTE"
+      - name: Save
+        run: |
+          git add picks.json
+          if git diff --cached --quiet; then echo "Nothing changed"; exit 0; fi
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -qm "Picks: ${{ inputs.tab }}"
+          git push -q
+      - name: Rebuild the feeds now
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh workflow run feeds.yml --ref main -R "$GITHUB_REPOSITORY"

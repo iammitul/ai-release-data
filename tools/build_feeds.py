@@ -191,6 +191,8 @@ REUPLOAD_RE = re.compile(r"gguf|uncensored|abliterated|\bawq\b|gptq|\bmlx\b|exl[
 
 def fetch_source(src):
     """Returns (entries, used_url, error). Entries are feedparser entries or dicts for APIs."""
+    if src.get("kind") == "picks":
+        return [], None, None
     urls = src["url"] if isinstance(src["url"], list) else [src["url"]]
     err = None
     attempts = [(u, ua) for u in urls for ua in (None, BROWSER_UA)]
@@ -209,6 +211,29 @@ def fetch_source(src):
         except Exception as ex:
             err = f"{type(ex).__name__}: {ex}"[:160]
     return [], None, err
+
+
+# ---------------------------------------------------------------- the developer's picks
+
+PICKS_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "picks.json")
+PICK_DAYS = 15
+
+
+def pick_items(tab, sources, prev_seen):
+    """Cards for the developer's picks. They skip every filter, window and daily cap."""
+    src = next((s for s in sources if s.get("kind") == "picks"), None)
+    if not src:
+        return []
+    out = []
+    for p in load(PICKS_FILE, []):
+        if p.get("tab") != tab or NOW - p.get("added", 0) > PICK_DAYS * DAY:
+            continue
+        pid = item_id(p["url"])
+        it = {"id": pid, "src": src["id"], "title": p["title"], "summary": p.get("summary"),
+              "url": p["url"], "image": p.get("image"), "ts": p["added"],
+              "seen": prev_seen.get(pid) or p["added"]}
+        out.append({k: v for k, v in it.items() if v not in (None, "", [])})
+    return out
 
 
 # ---------------------------------------------------------------- news and products
@@ -314,6 +339,9 @@ def build_tab(tab, sources, fetched):
         if per_day[k] <= PER_DAY:
             capped.append(i)
     ranked = capped
+    picks = pick_items(tab, sources, seen_before)
+    pick_ids = {i["id"] for i in picks}
+    ranked = picks + [i for i in ranked if i["id"] not in pick_ids]
     others = [i for i in ranked if i["src"] not in labs][:CAP[tab]]
     items = sorted(others + [i for i in ranked if i["src"] in labs], key=lambda i: i["ts"], reverse=True)
     for i in items:
@@ -345,7 +373,7 @@ def repo_candidates(sources, fetched):
     for src in sources:
         entries = fetched[src["id"]][0]
         names = []
-        if src.get("kind") in ("hf_models", "hf_spaces"):
+        if src.get("kind") in ("hf_models", "hf_spaces", "picks"):
             continue
         if src.get("kind") == "hf_papers":
             for x in entries if isinstance(entries, list) else []:
@@ -468,6 +496,9 @@ def build_repos(sources, fetched, state):
                 it["gainDays"] = max(1, round(age(older[0]) / DAY))
         items.append({k: v for k, v in it.items() if v not in (None, "", [])})
     items += hf_model_items(sources, fetched, state)
+    prev_repos = {i["id"]: i.get("seen") for i in load(os.path.join(PREV, "repos.json"), {}).get("items", [])}
+    picks = pick_items("repos", sources, prev_repos)
+    items = picks + [i for i in items if i.get("url") not in {p["url"] for p in picks}]
     items.sort(key=lambda i: i["ts"], reverse=True)
     items = items[:CAP["repos"]]
     save("repos.json", {"updated": NOW, "items": items})
