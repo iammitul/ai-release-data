@@ -18,6 +18,12 @@ UA = "AIReleaseTrackerBot/1.0 (+https://github.com/iammitul/ai-release-data)"
 BROWSER_UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36 AIReleaseTracker"
 TOKEN = os.environ.get("GH_TOKEN", "")
 KEEP_DAYS = {"news": 7, "products": 21, "repos": 30}
+# Lab blogs post rarely, so they keep a longer window (and a few posts each) instead of vanishing after a week.
+LAB_DAYS, LAB_MAX = 30, 6
+
+
+def is_lab(src):
+    return src.get("group") in ("AI labs", "From the labs")
 CAP = {"news": 600, "products": 400, "repos": 300}
 SUMMARY_LEN = 280
 GH_CALLS = 450          # GitHub API budget per run (the Actions token allows 1,000 an hour)
@@ -226,10 +232,12 @@ def build_tab(tab, sources, fetched):
         for i in load(os.path.join(PREV, f"{other}.json"), {}).get("items", []):
             seen_before.setdefault(i["id"], i.get("seen"))
     prev = {i["id"]: i for i in prev_file.get("items", [])} if prev_file.get("rules") == RULES_VERSION else {}
-    merged, cutoff = {}, NOW - KEEP_DAYS[tab] * DAY
+    merged, base_cutoff = {}, NOW - KEEP_DAYS[tab] * DAY
     for src in sources:
         entries = fetched[src["id"]][0]
         kept = 0
+        lab = is_lab(src)
+        cutoff = NOW - LAB_DAYS * DAY if lab else base_cutoff
         for it in items_from(src, entries):
             if it["id"] in merged:
                 continue
@@ -237,6 +245,11 @@ def build_tab(tab, sources, fetched):
             it["seen"] = old["seen"] if old else (seen_before.get(it["id"]) or NOW)
             if it["ts"] is None:
                 it["ts"] = it["seen"]
+            # A lab post older than the normal window is a backfill, not news: file it by its own date.
+            if lab and not old and it["ts"] < base_cutoff:
+                it["seen"] = min(it["seen"], it["ts"])
+            if lab and kept >= LAB_MAX and it["ts"] < base_cutoff:
+                continue
             if it["ts"] >= cutoff:
                 merged[it["id"]] = it
                 kept += 1
@@ -244,7 +257,7 @@ def build_tab(tab, sources, fetched):
     by_id = {s["id"]: s for s in sources}
     for pid, it in prev.items():
         src = by_id.get(it["src"])
-        if pid in merged or it["ts"] < cutoff or src is None:
+        if pid in merged or src is None or it["ts"] < (NOW - LAB_DAYS * DAY if is_lab(src) else base_cutoff):
             continue
         # Older items get the same cleanup and filters as fresh ones, so rule changes apply to them too.
         if it.get("summary"):
@@ -254,7 +267,10 @@ def build_tab(tab, sources, fetched):
         if src.get("filter") == "ai" and not AI_RE.search(f"{it['title']} {it.get('summary') or ''}"):
             continue
         merged[pid] = it
-    items = sorted(merged.values(), key=lambda i: i["ts"], reverse=True)[:CAP[tab]]
+    labs = {s["id"] for s in sources if is_lab(s)}
+    ranked = sorted(merged.values(), key=lambda i: i["ts"], reverse=True)
+    others = [i for i in ranked if i["src"] not in labs][:CAP[tab]]
+    items = sorted(others + [i for i in ranked if i["src"] in labs], key=lambda i: i["ts"], reverse=True)
     for i in items:
         if not i.get("image"):
             i.pop("image", None)
