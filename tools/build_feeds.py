@@ -22,7 +22,15 @@ KEEP_DAYS = {"news": 5, "products": 15, "repos": 15}
 LAB_DAYS, LAB_MAX = 15, 6
 LAB_MIN, LAB_FLOOR_DAYS = 2, 60   # a quiet lab still shows its latest 2 posts from the last 60 days
 LATE_SECS = 3 * 3600             # a card that reaches us later than this sits at its publish time
-PER_DAY = 5                       # no source gets more than 5 cards a day
+PER_DAY = 3                       # cards a day per source by default ("Normal"); a source can set perDay
+MAX_PER_DAY = 10                  # the most any reader can choose ("More"); kept in the .v2 files
+HN_WINDOW = 4 * 3600              # Hacker News: rank by points gained over this window
+# Big names and topics; The Decoder has no popularity signal, so relevance stands in for "top".
+BIG_RE = re.compile(r"\b(openai|anthropic|claude|google|gemini|deepmind|meta|llama|nvidia|microsoft|apple|xai|grok|"
+                    r"mistral|deepseek|qwen|alibaba|amazon|gpt-?\d[\w.]*|o\d|chatgpt|sora|copilot|"
+                    r"regulat\w*|ai act|lawsuit|court|ban\w*|funding|raises?|acquir\w*|ipo|"
+                    r"launch\w*|releas\w*|model|benchmark\w*|agents?|chips?|safety)\b", re.I)
+STATE = {}                        # set by main(); per-run memory such as Hacker News points
 
 
 def is_lab(src):
@@ -274,7 +282,12 @@ def items_from(src, entries):
         link, title = e.get("link"), text(e.get("title"))
         if not link or not title:
             continue
-        summary = "" if src.get("nosummary") else trim(JUNK.sub("", text(e.get("summary") or "")))
+        raw_summary = text(e.get("summary") or "")
+        points = None
+        if src.get("rank") == "hn":
+            m = re.search(r"Points:\s*(\d+)", raw_summary)
+            points = int(m.group(1)) if m else None
+        summary = "" if src.get("nosummary") else trim(JUNK.sub("", raw_summary))
         if summary and summary.lower().rstrip("…").strip() in title.lower():
             summary = ""
         if src.get("filter") == "ai" and not AI_RE.search(f"{title} {summary}"):
@@ -285,18 +298,82 @@ def items_from(src, entries):
             tags = [t.get("term") or "" for t in e.get("tags") or []]
             if is_product(title, tags) != (src["filter"] == "product"):
                 continue
-        out.append({"id": item_id(link), "src": src["id"], "title": title, "summary": summary,
-                    "url": link, "image": image(e), "ts": when(e)})
+        it = {"id": item_id(link), "src": src["id"], "title": title, "summary": summary,
+              "url": link, "image": image(e), "ts": when(e)}
+        if points is not None:
+            it["pts"] = points
+        out.append(it)
     return out
 
 
+def hn_score(it):
+    """Points gained over the last HN_WINDOW, plus a little of the total so a big story that
+    has slowed down still counts. Keeps a short points history in STATE between runs."""
+    pts = it.get("pts")
+    if pts is None:
+        return 0.0
+    hist = STATE.setdefault("hn", {}).setdefault(it["id"], [])
+    if not hist or hist[-1][1] != pts:
+        hist.append([NOW, pts])
+    del hist[:-48]
+    age = NOW - (it["ts"] or NOW)
+    if age <= HN_WINDOW:
+        gained = pts                      # a young post earned all of it recently
+    else:
+        before = [p for t, p in hist if t <= NOW - HN_WINDOW]
+        if before:
+            gained = pts - before[-1]
+        else:                             # no reading that old: estimate from its average pace
+            gained = pts * HN_WINDOW / max(age, HN_WINDOW)
+    return gained + 0.1 * pts
+
+
+def relevance(it):
+    return len(set(m.lower() for m in BIG_RE.findall(f"{it['title']} {it.get('summary') or ''}")))
+
+
+def day_ranks(items, by_id, prev_dr):
+    """Gives each card its rank within its source's day ("dr"), keeping ranks already given:
+    a card readers have seen keeps its place, and newcomers fill the next free ranks in order
+    of the source's signal (HN points gained, relevance, or arrival). Drops ranks past MAX_PER_DAY."""
+    groups = {}
+    for it in items:
+        day = time.strftime("%Y-%m-%d", time.gmtime(it["ts"]))
+        groups.setdefault((it["src"], day), []).append(it)
+    out = []
+    for (sid, _), group in groups.items():
+        kind = (by_id.get(sid) or {}).get("rank")
+        if kind == "hn":
+            key = lambda i: -hn_score(i)
+        elif kind == "relevance":
+            key = lambda i: (-relevance(i), -(i["ts"] or 0))
+        else:
+            key = lambda i: (i.get("seen") or i["ts"] or 0, i["ts"] or 0)
+        taken = set()
+        for it in group:
+            r = prev_dr.get(it["id"])
+            if r and r not in taken:
+                it["dr"] = r
+                taken.add(r)
+            else:
+                it.pop("dr", None)
+        free = (r for r in range(1, 1000) if r not in taken)
+        for it in sorted((i for i in group if "dr" not in i), key=key):
+            it["dr"] = next(free)
+        for it in group:
+            if it["dr"] <= MAX_PER_DAY:
+                it.pop("pts", None)
+                out.append(it)
+    return sorted(out, key=lambda i: i["ts"], reverse=True)
+
+
 def build_tab(tab, sources, fetched):
-    prev_file = load(os.path.join(PREV, f"{tab}.json"), {})
+    prev_file = load(os.path.join(PREV, f"{tab}.v2.json"), None) or load(os.path.join(PREV, f"{tab}.json"), {})
     # When the sorting rules change, rebuild from the sources instead of keeping old items,
     # but remember when each item was first seen so nothing looks new again.
     seen_before = {}
     for other in ("news", "products"):
-        for i in load(os.path.join(PREV, f"{other}.json"), {}).get("items", []):
+        for i in (load(os.path.join(PREV, f"{other}.v2.json"), None) or load(os.path.join(PREV, f"{other}.json"), {})).get("items", []):
             seen_before.setdefault(i["id"], i.get("seen"))
     prev = {i["id"]: i for i in prev_file.get("items", [])} if prev_file.get("rules") == RULES_VERSION else {}
     merged, base_cutoff = {}, NOW - KEEP_DAYS[tab] * DAY
@@ -347,14 +424,9 @@ def build_tab(tab, sources, fetched):
         if it.get("seen") and it["ts"] and it["seen"] > it["ts"] + LATE_SECS:
             it["seen"] = it["ts"] + LATE_SECS
     ranked = sorted(merged.values(), key=lambda i: i["ts"], reverse=True)
-    # Busy sites: keep each source's newest few per day so one site can't flood the tab.
-    per_day, capped = {}, []
-    for i in ranked:
-        k = (i["src"], time.strftime("%Y-%m-%d", time.gmtime(i["ts"])))
-        per_day[k] = per_day.get(k, 0) + 1
-        if per_day[k] <= PER_DAY:
-            capped.append(i)
-    ranked = capped
+    # Day ranks: within each source and UTC day, 1 is the best card. Readers see the top
+    # perDay (3 by default) and can pick Fewer (1) or More (10) per source in 1.10.
+    ranked = day_ranks(ranked, by_id, {i["id"]: i.get("dr") for i in prev.values()})
     picks = pick_items(tab, sources, seen_before)
     pick_ids = {i["id"] for i in picks}
     ranked = picks + [i for i in ranked if i["id"] not in pick_ids]
@@ -365,8 +437,12 @@ def build_tab(tab, sources, fetched):
             i.pop("image", None)
         if not i.get("summary"):
             i.pop("summary", None)
-    save(f"{tab}.json", {"updated": NOW, "rules": RULES_VERSION, "items": items})
-    return len(items)
+    save(f"{tab}.v2.json", {"updated": NOW, "rules": RULES_VERSION, "items": items})
+    # Apps before 1.10 read this file: each source's default share, no extras.
+    per_day = {s["id"]: s.get("perDay", PER_DAY) for s in sources}
+    default = [i for i in items if i.get("dr") is None or i["dr"] <= per_day.get(i["src"], PER_DAY)]
+    save(f"{tab}.json", {"updated": NOW, "rules": RULES_VERSION, "items": default})
+    return len(default)
 
 
 # ---------------------------------------------------------------- repos
@@ -652,6 +728,11 @@ def main():
     state = load(os.path.join(PREV, "state.json"), {})
     if state.get("v") != STATE_VERSION:
         state = {"v": STATE_VERSION}
+    global STATE
+    STATE = state
+    hn = state.get("hn", {})
+    for k in [k for k, h in hn.items() if not h or h[-1][0] < NOW - 3 * DAY]:
+        del hn[k]
     # Several sources share a feed URL (one for news, one for repos), so fetch each URL once.
     by_url, fetched = {}, {}
     with cf.ThreadPoolExecutor(12) as pool:
@@ -682,6 +763,7 @@ def main():
             "id": s["id"], "name": s["name"], "tab": s["tab"], "group": s["group"], "home": s["home"],
             "desc": s.get("desc"), "on": s.get("on", True), "ok": ok,
             **({"defaultOff": True} if s.get("defaultOff") else {}),
+            **({"perDay": s.get("perDay", PER_DAY)} if s["tab"] in ("news", "products") else {}),
         }.items() if v is not None})
         report.append(f"| {s['tab']} | {s['id']} | {'ok' if ok else 'FAIL'} | {len(entries)} | "
                       f"{stats.get('kept', stats.get('repos', ''))} | {(used or '')[:70]} | {err or ''} |")
