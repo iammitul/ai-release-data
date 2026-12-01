@@ -681,6 +681,7 @@ def main():
         out_sources.append({k: v for k, v in {
             "id": s["id"], "name": s["name"], "tab": s["tab"], "group": s["group"], "home": s["home"],
             "desc": s.get("desc"), "on": s.get("on", True), "ok": ok,
+            **({"defaultOff": True} if s.get("defaultOff") else {}),
         }.items() if v is not None})
         report.append(f"| {s['tab']} | {s['id']} | {'ok' if ok else 'FAIL'} | {len(entries)} | "
                       f"{stats.get('kept', stats.get('repos', ''))} | {(used or '')[:70]} | {err or ''} |")
