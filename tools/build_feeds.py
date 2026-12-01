@@ -21,6 +21,7 @@ KEEP_DAYS = {"news": 5, "products": 15, "repos": 15}
 # Lab blogs post rarely, so they keep a longer window (and a few posts each) instead of vanishing after a week.
 LAB_DAYS, LAB_MAX = 15, 6
 LAB_MIN, LAB_FLOOR_DAYS = 2, 60   # a quiet lab still shows its latest 2 posts from the last 60 days
+LATE_SECS = 3 * 3600             # a card that reaches us later than this sits at its publish time
 PER_DAY = 5                       # no source gets more than 5 cards a day
 
 
@@ -79,8 +80,12 @@ AI_WORDS = (r"ai|a\.i\.|llms?|gpts?|gpt-\w+|agents?|agentic|machine learning|dee
             r"diffusion|copilot|inference|transformers?|chatbots?|embeddings?|genai|generative|"
             r"ollama|llama|mistral|qwen|deepseek|whisper|fine-?tun\w*|lora|vlm|multimodal|"
             r"language models?|text-to-\w+|speech-to-text|tts|vllm|langchain|pytorch|hugging ?face|"
-            r"reasoning models?|vector database|prompt\w*")
+            r"reasoning models?|vector database|prompt\w*|"
+            r"nvidia|gpus?|tpus?|chips?|semiconductors?|data ?cent(?:er|re)s?|robots?|robotics|humanoids?|"
+            r"superintelligence|agi|frontier models?|foundation models?|open-weights?|benchmarks?")
 AI_RE = re.compile(r"\b(" + AI_WORDS + r")\b", re.I)
+# A bare package release such as "sqlite-utils 4.2.2" or "datasette-charts-pie 0.1a0".
+RELEASE_NOTE_RE = re.compile(r"^[\w.-]+ v?\d+(?:\.\d+)+[\w.-]*$")
 AI_TOPICS = {"ai", "llm", "llms", "machine-learning", "deep-learning", "artificial-intelligence",
              "generative-ai", "genai", "agents", "ai-agents", "agent", "mcp", "rag", "chatgpt",
              "openai", "claude", "gemini", "llama", "diffusion", "stable-diffusion", "nlp",
@@ -249,7 +254,8 @@ def paper_entries(src, raw):
         stamp = x.get("publishedAt") or p.get("publishedAt")
         per_day.setdefault((stamp or "")[:10], []).append((votes, x, p, pid, stamp))
     for day in per_day.values():
-      for votes, x, p, pid, stamp in sorted(day, key=lambda t: -t[0])[:src.get("top", 5)]:
+      good = [t for t in day if t[0] >= src.get("min_upvotes", 0)]
+      for votes, x, p, pid, stamp in sorted(good, key=lambda t: -t[0])[:src.get("top", 5)]:
           try:
               ts = time.strptime(stamp[:19], "%Y-%m-%dT%H:%M:%S") if stamp else None
           except ValueError:
@@ -272,6 +278,8 @@ def items_from(src, entries):
         if summary and summary.lower().rstrip("…").strip() in title.lower():
             summary = ""
         if src.get("filter") == "ai" and not AI_RE.search(f"{title} {summary}"):
+            continue
+        if src.get("skip_releases") and RELEASE_NOTE_RE.match(title):
             continue
         if src.get("filter") in ("product", "notproduct"):
             tags = [t.get("term") or "" for t in e.get("tags") or []]
@@ -328,8 +336,16 @@ def build_tab(tab, sources, fetched):
             it.pop("summary", None)
         if src.get("filter") == "ai" and not AI_RE.search(f"{it['title']} {it.get('summary') or ''}"):
             continue
+        if src.get("skip_releases") and RELEASE_NOTE_RE.match(it["title"]):
+            continue
         merged[pid] = it
     labs = {s["id"] for s in sources if is_lab(s)}
+    # Cards sort by when we first saw them, so fresh posts land on top. A post we only saw
+    # well after it was published (a late run, a list that adds older items) goes to its
+    # real time instead of jumping above newer stories.
+    for it in merged.values():
+        if it.get("seen") and it["ts"] and it["seen"] > it["ts"] + LATE_SECS:
+            it["seen"] = it["ts"] + LATE_SECS
     ranked = sorted(merged.values(), key=lambda i: i["ts"], reverse=True)
     # Busy sites: keep each source's newest few per day so one site can't flood the tab.
     per_day, capped = {}, []
