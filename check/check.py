@@ -3,6 +3,7 @@ import sys, json, time, calendar, re, concurrent.futures as cf
 import feedparser, html, urllib.request, types
 bf = types.SimpleNamespace()
 _ns = {}
+sys.argv[1:] = ['x', 'y', 'z']
 exec(open('tools/build_feeds.py').read().split('def log(')[0], _ns)
 bf.UA, bf.AI_RE, bf.html = _ns['UA'], _ns['AI_RE'], html
 def _get(url, headers=None):
