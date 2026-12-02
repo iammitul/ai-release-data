@@ -1,0 +1,20 @@
+name: Feed check (one-off)
+on:
+  push:
+    branches: [feedcheck]
+permissions:
+  contents: write
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install feedparser==6.0.11
+      - run: python3 check/check.py
+      - run: |
+          git config user.name "feed-check"; git config user.email "feed-check@users.noreply.github.com"
+          git add check/result.json && git commit -qm "Feed check result [skip ci]" && git push -q

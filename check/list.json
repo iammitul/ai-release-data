@@ -1,0 +1,1360 @@
+[
+{
+"name": "LangChain Blog",
+"url": "https://blog.langchain.com/rss.xml",
+"from": "rss",
+"cat": "ai-research",
+"inapp": "No"
+},
+{
+"name": "Hugging Face Blog",
+"url": "https://huggingface.co/blog/feed.xml",
+"from": "rss",
+"cat": "ai-research",
+"inapp": "Yes: Hugging Face (News, Products)"
+},
+{
+"name": "AWS Machine Learning Blog",
+"url": "https://aws.amazon.com/blogs/amazon-ai/feed/",
+"from": "rss",
+"cat": "ai-research",
+"inapp": "Yes: AWS Machine Learning (Products)"
+},
+{
+"name": "Apple Machine Learning Research",
+"url": "https://machinelearning.apple.com/rss.xml",
+"from": "rss",
+"cat": "ai-research",
+"inapp": "Yes: Apple Machine Learning Research (News)"
+},
+{
+"name": "Engineering at Meta",
+"url": "https://engineering.fb.com/feed/",
+"from": "rss",
+"cat": "tech-news",
+"inapp": "No"
+},
+{
+"name": "Discord Blog",
+"url": "https://discord.com/blog/rss.xml",
+"from": "rss",
+"cat": "tech-news",
+"inapp": "No"
+},
+{
+"name": "Grafana Labs",
+"url": "https://grafana.com/blog/index.xml",
+"from": "rss",
+"cat": "tech-news",
+"inapp": "No"
+},
+{
+"name": "deeplearning.ai",
+"url": "https://rsshub.bestblogs.dev/deeplearning/the-batch",
+"from": "rss",
+"cat": "ai-research",
+"inapp": "No"
+},
+{
+"name": "Replicate’s blog",
+"url": "https://replicate.com/blog/rss",
+"from": "rss",
+"cat": "tech-news",
+"inapp": "No"
+},
+{
+"name": "ByteByteGo Newsletter",
+"url": "https://blog.bytebytego.com/feed",
+"from": "rss",
+"cat": "tech-news",
+"inapp": "No"
+},
+{
+"name": "Google Cloud Blog",
+"url": "https://cloudblog.withgoogle.com/rss/",
+"from": "rss",
+"cat": "tech-news",
+"inapp": "No"
+},
+{
+"name": "Last Week in AI",
+"url": "https://lastweekin.ai/feed/",
+"from": "rss",
+"cat": "ai-research",
+"inapp": "Yes: Last Week in AI (News)"
+},
+{
+"name": "Next.js Blog",
+"url": "https://nextjs.org/feed.xml",
+"from": "rss",
+"cat": "tech-news",
+"inapp": "No"
+},
+{
+"name": "David Heinemeier Hansson",
+"url": "https://world.hey.com/dhh/feed.atom",
+"from": "rss",
+"cat": "tech-news",
+"inapp": "No"
+},
+{
+"name": "Martin Fowler",
+"url": "https://martinfowler.com/feed.atom",
+"from": "rss",
+"cat": "tech-news",
+"inapp": "No"
+},
+{
+"name": "AWS Architecture Blog",
+"url": "https://aws.amazon.com/blogs/architecture/feed/",
+"from": "rss",
+"cat": "tech-news",
+"inapp": "No"
+},
+{
+"name": "Spring Blog",
+"url": "http://spring.io/blog.atom",
+"from": "rss",
+"cat": "tech-news",
+"inapp": "No"
+},
+{
+"name": "The JetBrains Blog",
+"url": "http://blog.jetbrains.com/feed/",
+"from": "rss",
+"cat": "ai-research",
+"inapp": "No"
+},
+{
+"name": "Microsoft Research Blog",
+"url": "http://research.microsoft.com/rss/news.xml",
+"from": "rss",
+"cat": "tech-news",
+"inapp": "Yes: Microsoft Research (News, Products)"
+},
+{
+"name": "Smashing Magazine",
+"url": "https://www.smashingmagazine.com/feed/",
+"from": "rss",
+"cat": "product-design",
+"inapp": "No"
+},
+{
+"name": "The IntelliJ IDEA Blog",
+"url": "http://blogs.jetbrains.com/idea/feed/",
+"from": "rss",
+"cat": "tech-news",
+"inapp": "No"
+},
+{
+"name": "The GitHub Blog",
+"url": "https://github.blog/feed/",
+"from": "rss",
+"cat": "developer-community",
+"inapp": "Partly: app uses the GitHub Blog AI and ML feed (News)"
+},
+{
+"name": "freeCodeCamp.org",
+"url": "https://www.freecodecamp.org/news/rss/",
+"from": "rss",
+"cat": "developer-community",
+"inapp": "No"
+},
+{
+"name": "MongoDB Blog",
+"url": "https://www.mongodb.com/blog/rss",
+"from": "rss",
+"cat": "tech-news",
+"inapp": "No"
+},
+{
+"name": "Databricks",
+"url": "https://www.databricks.com/feed",
+"from": "rss",
+"cat": "tech-news",
+"inapp": "No"
+},
+{
+"name": "Visual Studio Blog",
+"url": "https://devblogs.microsoft.com/visualstudio/feed/",
+"from": "rss",
+"cat": "tech-news",
+"inapp": "No"
+},
+{
+"name": "Google Developers Blog",
+"url": "https://feeds.feedburner.com/GoogleDevelopersBlog",
+"from": "rss",
+"cat": "developer-community",
+"inapp": "No"
+},
+{
+"name": "Node.js Blog",
+"url": "https://nodejs.org/en/feed/blog.xml",
+"from": "rss",
+"cat": "tech-news",
+"inapp": "No"
+},
+{
+"name": "Canva Engineering Blog",
+"url": "https://www.canva.dev/blog/engineering/feed.xml",
+"from": "rss",
+"cat": "tech-news",
+"inapp": "No"
+},
+{
+"name": "Docker",
+"url": "https://www.docker.com/feed/",
+"from": "rss",
+"cat": "tech-news",
+"inapp": "No"
+},
+{
+"name": "Stack Overflow Blog",
+"url": "http://blog.stackoverflow.com/feed/",
+"from": "rss",
+"cat": "developer-community",
+"inapp": "No"
+},
+{
+"name": "Vercel News",
+"url": "https://vercel.com/atom",
+"from": "rss",
+"cat": "tech-news",
+"inapp": "No"
+},
+{
+"name": "The Cloudflare Blog",
+"url": "https://blog.cloudflare.com/rss",
+"from": "rss",
+"cat": "tech-news",
+"inapp": "No"
+},
+{
+"name": "The Keyword (blog.google)",
+"url": "https://blog.google/rss",
+"from": "rss",
+"cat": "tech-news",
+"inapp": "Partly: app uses the Google AI section feed (News, Products)"
+},
+{
+"name": "Qdrant",
+"url": "https://qdrant.tech/index.xml",
+"from": "rss",
+"cat": "tech-news",
+"inapp": "No"
+},
+{
+"name": "SuperTechFans",
+"url": "https://www.supertechfans.com/cn/index.xml",
+"from": "rss",
+"cat": "tech-news",
+"inapp": "No"
+},
+{
+"name": "AI Musings by Mu",
+"url": "https://kelvinmu.substack.com/feed",
+"from": "rss",
+"cat": "ai-research",
+"inapp": "No"
+},
+{
+"name": "Turing Post",
+"url": "https://rss.beehiiv.com/feeds/UJIoBuf5BX.xml",
+"from": "rss",
+"cat": "tech-news",
+"inapp": "No"
+},
+{
+"name": "Latent Space",
+"url": "https://www.latent.space/feed",
+"from": "rss",
+"cat": "tech-news",
+"inapp": "Yes: AINews (Latent Space) (News, Repos)"
+},
+{
+"name": "Datawhale",
+"url": "https://wechat2rss.xlab.app/feed/4d620d988cb21cfeefd2263207221f0dc70df9ff.xml",
+"from": "rss",
+"cat": "tech-news",
+"inapp": "No"
+},
+{
+"name": "Gino Notes",
+"url": "https://www.ginonotes.com/feed.xml",
+"from": "rss",
+"cat": "tech-news",
+"inapp": "No"
+},
+{
+"name": "Simon Willison's Weblog",
+"url": "https://simonwillison.net/atom/everything/",
+"from": "rss",
+"cat": "tech-news",
+"inapp": "Yes: Simon Willison (News, Repos)"
+},
+{
+"name": "SaaStr",
+"url": "https://www.saastr.com/feed/",
+"from": "rss",
+"cat": "tech-news",
+"inapp": "No"
+},
+{
+"name": "Anthropic News (Unofficial)",
+"url": "https://rsshub.bestblogs.dev/anthropic/news",
+"from": "rss",
+"cat": "tech-news",
+"inapp": "Yes: Anthropic (News, Products) via the same Olshansk mirror"
+},
+{
+"name": "OnBoard!",
+"url": "https://rsshub.bestblogs.dev/xiaoyuzhou/podcast/61cbaac48bb4cd867fcabe22",
+"from": "rss",
+"cat": "tech-news",
+"inapp": "No"
+},
+{
+"name": "TechCrunch",
+"url": "https://techcrunch.com/feed/",
+"from": "rss",
+"cat": "tech-news",
+"inapp": "Partly: app uses the TechCrunch AI category feed"
+},
+{
+"name": "VentureBeat",
+"url": "https://venturebeat.com/feed/",
+"from": "rss",
+"cat": "tech-news",
+"inapp": "No"
+},
+{
+"name": "TechCrunch AI",
+"url": "https://techcrunch.com/category/artificial-intelligence/feed/",
+"from": "rss",
+"cat": "ai-research",
+"inapp": "Yes: TechCrunch AI (News)"
+},
+{
+"name": "OpenAI News",
+"url": "https://openai.com/news/rss.xml",
+"from": "rss",
+"cat": "ai-research",
+"inapp": "Yes: OpenAI (News, Products)"
+},
+{
+"name": "Microsoft AI Blog",
+"url": "https://www.microsoft.com/en-us/ai/blog/feed/",
+"from": "rss",
+"cat": "ai-research",
+"inapp": "No (app has Microsoft Research only)"
+},
+{
+"name": "MIT Technology Review",
+"url": "https://www.technologyreview.com/feed/",
+"from": "rss",
+"cat": "tech-news",
+"inapp": "Partly: app uses the MIT Technology Review AI topic feed"
+},
+{
+"name": "Towards Data Science",
+"url": "https://towardsdatascience.com/feed",
+"from": "rss",
+"cat": "developer-community",
+"inapp": "No"
+},
+{
+"name": "arXiv Computer Science - AI",
+"url": "https://rss.arxiv.org/rss/cs.AI",
+"from": "rss",
+"cat": "ai-research",
+"inapp": "No"
+},
+{
+"name": "Stratechery by Ben Thompson",
+"url": "https://stratechery.com/feed/",
+"from": "rss",
+"cat": "tech-news",
+"inapp": "No"
+},
+{
+"name": "Naval Ravikant Blog",
+"url": "https://nav.al/rss",
+"from": "rss",
+"cat": "startup-business",
+"inapp": "No"
+},
+{
+"name": "Y Combinator Blog",
+"url": "https://ycombinator.com/blog/feed",
+"from": "rss",
+"cat": "startup-business",
+"inapp": "No"
+},
+{
+"name": "Elad Gil's Blog",
+"url": "https://blog.eladgil.com/feed/",
+"from": "rss",
+"cat": "ai-research",
+"inapp": "No"
+},
+{
+"name": "Joel on Software",
+"url": "https://www.joelonsoftware.com/feed/",
+"from": "rss",
+"cat": "developer-community",
+"inapp": "No"
+},
+{
+"name": "LessWrong",
+"url": "https://www.lesswrong.com/feed.xml",
+"from": "rss",
+"cat": "ai-research",
+"inapp": "No"
+},
+{
+"name": "Benn Stancil's Substack",
+"url": "https://benn.substack.com/feed",
+"from": "rss",
+"cat": "tech-news",
+"inapp": "No"
+},
+{
+"name": "CB Insights Blog",
+"url": "https://www.cbinsights.com/blog/feed/",
+"from": "rss",
+"cat": "tech-news",
+"inapp": "No"
+},
+{
+"name": "Lilian Weng's AI Blog",
+"url": "https://lilianweng.github.io/posts/index.xml",
+"from": "rss",
+"cat": "ai-research",
+"inapp": "No"
+},
+{
+"name": "Cal Newport's Blog",
+"url": "https://calnewport.com/feed/",
+"from": "rss",
+"cat": "product-design",
+"inapp": "No"
+},
+{
+"name": "Seth Godin's Blog",
+"url": "https://seths.blog/feed/",
+"from": "rss",
+"cat": "startup-business",
+"inapp": "No"
+},
+{
+"name": "Tim Dettmers' Blog",
+"url": "https://timdettmers.com/feed/",
+"from": "rss",
+"cat": "ai-research",
+"inapp": "No"
+},
+{
+"name": "Stitcher.io by Brendt",
+"url": "https://stitcher.io/rss",
+"from": "rss",
+"cat": "developer-community",
+"inapp": "No"
+},
+{
+"name": "Google DeepMind Blog",
+"url": "https://deepmind.google/blog/feed/basic/",
+"from": "rss",
+"cat": "ai-research",
+"inapp": "Yes: Google DeepMind (News, Products)"
+},
+{
+"name": "The Verge",
+"url": "https://www.theverge.com/rss/index.xml",
+"from": "rss",
+"cat": "tech-news",
+"inapp": "Partly: app uses The Verge AI feed"
+},
+{
+"name": "Wired",
+"url": "https://www.wired.com/feed/rss",
+"from": "rss",
+"cat": "tech-news",
+"inapp": "Partly: app uses the WIRED AI feed"
+},
+{
+"name": "Ars Technica",
+"url": "https://feeds.arstechnica.com/arstechnica/index",
+"from": "rss",
+"cat": "tech-news",
+"inapp": "Partly: app uses the Ars Technica AI feed"
+},
+{
+"name": "Slack Engineering",
+"url": "https://slack.engineering/feed/",
+"from": "rss",
+"cat": "tech-news",
+"inapp": "No"
+},
+{
+"name": "Spotify Engineering",
+"url": "https://engineering.atspotify.com/feed/",
+"from": "rss",
+"cat": "tech-news",
+"inapp": "No"
+},
+{
+"name": "Dev.to",
+"url": "https://dev.to/feed",
+"from": "rss",
+"cat": "developer-community",
+"inapp": "No"
+},
+{
+"name": "CSS-Tricks",
+"url": "https://css-tricks.com/feed/",
+"from": "rss",
+"cat": "developer-community",
+"inapp": "No"
+},
+{
+"name": "UX Collective",
+"url": "https://uxdesign.cc/feed",
+"from": "rss",
+"cat": "product-design",
+"inapp": "No"
+},
+{
+"name": "Nielsen Norman Group",
+"url": "https://www.nngroup.com/feed/rss/",
+"from": "rss",
+"cat": "product-design",
+"inapp": "No"
+},
+{
+"name": "Dribbble Stories",
+"url": "https://dribbble.com/stories.rss",
+"from": "rss",
+"cat": "product-design",
+"inapp": "No"
+},
+{
+"name": "Open Source Projects",
+"url": "https://www.opensourceprojects.dev/rss",
+"from": "rss",
+"cat": "developer-community",
+"inapp": "No"
+},
+{
+"name": "jeffgeerling.com",
+"url": "https://www.jeffgeerling.com/blog.xml",
+"from": "rss",
+"cat": "tech-news",
+"inapp": "No"
+},
+{
+"name": "seangoedecke.com",
+"url": "https://www.seangoedecke.com/rss.xml",
+"from": "rss",
+"cat": "tech-news",
+"inapp": "No"
+},
+{
+"name": "krebsonsecurity.com",
+"url": "https://krebsonsecurity.com/feed/",
+"from": "rss",
+"cat": "tech-news",
+"inapp": "No"
+},
+{
+"name": "daringfireball.net",
+"url": "https://daringfireball.net/feeds/main",
+"from": "rss",
+"cat": "tech-news",
+"inapp": "No"
+},
+{
+"name": "ericmigi.com",
+"url": "https://ericmigi.com/rss.xml",
+"from": "rss",
+"cat": "tech-news",
+"inapp": "No"
+},
+{
+"name": "antirez.com",
+"url": "http://antirez.com/rss",
+"from": "rss",
+"cat": "tech-news",
+"inapp": "No"
+},
+{
+"name": "idiallo.com",
+"url": "https://idiallo.com/feed.rss",
+"from": "rss",
+"cat": "tech-news",
+"inapp": "No"
+},
+{
+"name": "maurycyz.com",
+"url": "https://maurycyz.com/index.xml",
+"from": "rss",
+"cat": "tech-news",
+"inapp": "No"
+},
+{
+"name": "pluralistic.net",
+"url": "https://pluralistic.net/feed/",
+"from": "rss",
+"cat": "tech-news",
+"inapp": "No"
+},
+{
+"name": "shkspr.mobi",
+"url": "https://shkspr.mobi/blog/feed/",
+"from": "rss",
+"cat": "tech-news",
+"inapp": "No"
+},
+{
+"name": "lcamtuf.substack.com",
+"url": "https://lcamtuf.substack.com/feed",
+"from": "rss",
+"cat": "tech-news",
+"inapp": "No"
+},
+{
+"name": "mitchellh.com",
+"url": "https://mitchellh.com/feed.xml",
+"from": "rss",
+"cat": "tech-news",
+"inapp": "No"
+},
+{
+"name": "dynomight.net",
+"url": "https://dynomight.net/feed.xml",
+"from": "rss",
+"cat": "tech-news",
+"inapp": "No"
+},
+{
+"name": "xeiaso.net",
+"url": "https://xeiaso.net/blog.rss",
+"from": "rss",
+"cat": "tech-news",
+"inapp": "No"
+},
+{
+"name": "righto.com",
+"url": "https://www.righto.com/feeds/posts/default",
+"from": "rss",
+"cat": "tech-news",
+"inapp": "No"
+},
+{
+"name": "overreacted.io",
+"url": "https://overreacted.io/rss.xml",
+"from": "rss",
+"cat": "tech-news",
+"inapp": "No"
+},
+{
+"name": "timsh.org",
+"url": "https://timsh.org/rss/",
+"from": "rss",
+"cat": "tech-news",
+"inapp": "No"
+},
+{
+"name": "johndcook.com",
+"url": "https://www.johndcook.com/blog/feed/",
+"from": "rss",
+"cat": "tech-news",
+"inapp": "No"
+},
+{
+"name": "gilesthomas.com",
+"url": "https://gilesthomas.com/feed/rss.xml",
+"from": "rss",
+"cat": "tech-news",
+"inapp": "No"
+},
+{
+"name": "matklad.github.io",
+"url": "https://matklad.github.io/feed.xml",
+"from": "rss",
+"cat": "tech-news",
+"inapp": "No"
+},
+{
+"name": "evanhahn.com",
+"url": "https://evanhahn.com/feed.xml",
+"from": "rss",
+"cat": "tech-news",
+"inapp": "No"
+},
+{
+"name": "terriblesoftware.org",
+"url": "https://terriblesoftware.org/feed/",
+"from": "rss",
+"cat": "tech-news",
+"inapp": "No"
+},
+{
+"name": "rakhim.exotext.com",
+"url": "https://rakhim.exotext.com/rss.xml",
+"from": "rss",
+"cat": "tech-news",
+"inapp": "No"
+},
+{
+"name": "joanwestenberg.com",
+"url": "https://joanwestenberg.com/feed",
+"from": "rss",
+"cat": "tech-news",
+"inapp": "No"
+},
+{
+"name": "xania.org",
+"url": "https://xania.org/feed",
+"from": "rss",
+"cat": "tech-news",
+"inapp": "No"
+},
+{
+"name": "micahflee.com",
+"url": "https://micahflee.com/feed/",
+"from": "rss",
+"cat": "tech-news",
+"inapp": "No"
+},
+{
+"name": "nesbitt.io",
+"url": "https://nesbitt.io/feed.xml",
+"from": "rss",
+"cat": "tech-news",
+"inapp": "No"
+},
+{
+"name": "construction-physics.com",
+"url": "https://www.construction-physics.com/feed",
+"from": "rss",
+"cat": "tech-news",
+"inapp": "No"
+},
+{
+"name": "tedium.co",
+"url": "https://feed.tedium.co/",
+"from": "rss",
+"cat": "tech-news",
+"inapp": "No"
+},
+{
+"name": "susam.net",
+"url": "https://susam.net/feed.xml",
+"from": "rss",
+"cat": "tech-news",
+"inapp": "No"
+},
+{
+"name": "entropicthoughts.com",
+"url": "https://entropicthoughts.com/feed.xml",
+"from": "rss",
+"cat": "tech-news",
+"inapp": "No"
+},
+{
+"name": "buttondown.com/hillelwayne",
+"url": "https://buttondown.com/hillelwayne/rss",
+"from": "rss",
+"cat": "tech-news",
+"inapp": "No"
+},
+{
+"name": "dwarkesh.com",
+"url": "https://www.dwarkeshpatel.com/feed",
+"from": "rss",
+"cat": "tech-news",
+"inapp": "Yes: Dwarkesh Podcast (News)"
+},
+{
+"name": "borretti.me",
+"url": "https://borretti.me/feed.xml",
+"from": "rss",
+"cat": "tech-news",
+"inapp": "No"
+},
+{
+"name": "wheresyoured.at",
+"url": "https://www.wheresyoured.at/rss/",
+"from": "rss",
+"cat": "tech-news",
+"inapp": "No"
+},
+{
+"name": "jayd.ml",
+"url": "https://jayd.ml/feed.xml",
+"from": "rss",
+"cat": "tech-news",
+"inapp": "No"
+},
+{
+"name": "minimaxir.com",
+"url": "https://minimaxir.com/index.xml",
+"from": "rss",
+"cat": "tech-news",
+"inapp": "No"
+},
+{
+"name": "geohot.github.io",
+"url": "https://geohot.github.io/blog/feed.xml",
+"from": "rss",
+"cat": "tech-news",
+"inapp": "No"
+},
+{
+"name": "paulgraham.com",
+"url": "http://www.aaronsw.com/2002/feeds/pgessays.rss",
+"from": "rss",
+"cat": "tech-news",
+"inapp": "No"
+},
+{
+"name": "filfre.net",
+"url": "https://www.filfre.net/feed/",
+"from": "rss",
+"cat": "tech-news",
+"inapp": "No"
+},
+{
+"name": "blog.jim-nielsen.com",
+"url": "https://blog.jim-nielsen.com/feed.xml",
+"from": "rss",
+"cat": "tech-news",
+"inapp": "No"
+},
+{
+"name": "jyn.dev",
+"url": "https://jyn.dev/atom.xml",
+"from": "rss",
+"cat": "tech-news",
+"inapp": "No"
+},
+{
+"name": "geoffreylitt.com",
+"url": "https://www.geoffreylitt.com/feed.xml",
+"from": "rss",
+"cat": "tech-news",
+"inapp": "No"
+},
+{
+"name": "downtowndougbrown.com",
+"url": "https://www.downtowndougbrown.com/feed/",
+"from": "rss",
+"cat": "tech-news",
+"inapp": "No"
+},
+{
+"name": "brutecat.com",
+"url": "https://brutecat.com/rss.xml",
+"from": "rss",
+"cat": "tech-news",
+"inapp": "No"
+},
+{
+"name": "eli.thegreenplace.net",
+"url": "https://eli.thegreenplace.net/feeds/all.atom.xml",
+"from": "rss",
+"cat": "tech-news",
+"inapp": "No"
+},
+{
+"name": "abortretry.fail",
+"url": "https://www.abortretry.fail/feed",
+"from": "rss",
+"cat": "ai-research",
+"inapp": "No"
+},
+{
+"name": "fabiensanglard.net",
+"url": "https://fabiensanglard.net/rss.xml",
+"from": "rss",
+"cat": "tech-news",
+"inapp": "No"
+},
+{
+"name": "oldvcr.blogspot.com",
+"url": "https://oldvcr.blogspot.com/feeds/posts/default",
+"from": "rss",
+"cat": "tech-news",
+"inapp": "No"
+},
+{
+"name": "bogdanthegeek.github.io",
+"url": "https://bogdanthegeek.github.io/blog/index.xml",
+"from": "rss",
+"cat": "tech-news",
+"inapp": "No"
+},
+{
+"name": "hugotunius.se",
+"url": "https://hugotunius.se/feed.xml",
+"from": "rss",
+"cat": "tech-news",
+"inapp": "No"
+},
+{
+"name": "gwern.net",
+"url": "https://gwern.substack.com/feed",
+"from": "rss",
+"cat": "tech-news",
+"inapp": "No"
+},
+{
+"name": "berthub.eu",
+"url": "https://berthub.eu/articles/index.xml",
+"from": "rss",
+"cat": "tech-news",
+"inapp": "No"
+},
+{
+"name": "chadnauseam.com",
+"url": "https://chadnauseam.com/rss.xml",
+"from": "rss",
+"cat": "tech-news",
+"inapp": "No"
+},
+{
+"name": "simone.org",
+"url": "https://simone.org/feed/",
+"from": "rss",
+"cat": "tech-news",
+"inapp": "No"
+},
+{
+"name": "it-notes.dragas.net",
+"url": "https://it-notes.dragas.net/feed/",
+"from": "rss",
+"cat": "tech-news",
+"inapp": "No"
+},
+{
+"name": "beej.us",
+"url": "http://beej.us/blog/rss.xml",
+"from": "rss",
+"cat": "tech-news",
+"inapp": "No"
+},
+{
+"name": "hey.paris",
+"url": "https://hey.paris/index.xml",
+"from": "rss",
+"cat": "tech-news",
+"inapp": "No"
+},
+{
+"name": "danielwirtz.com",
+"url": "https://danielwirtz.com/rss.xml",
+"from": "rss",
+"cat": "tech-news",
+"inapp": "No"
+},
+{
+"name": "matduggan.com",
+"url": "https://matduggan.com/rss/",
+"from": "rss",
+"cat": "tech-news",
+"inapp": "No"
+},
+{
+"name": "refactoringenglish.com",
+"url": "https://refactoringenglish.com/index.xml",
+"from": "rss",
+"cat": "tech-news",
+"inapp": "No"
+},
+{
+"name": "worksonmymachine.substack.com",
+"url": "https://worksonmymachine.substack.com/feed",
+"from": "rss",
+"cat": "ai-research",
+"inapp": "No"
+},
+{
+"name": "philiplaine.com",
+"url": "https://philiplaine.com/index.xml",
+"from": "rss",
+"cat": "ai-research",
+"inapp": "No"
+},
+{
+"name": "steveblank.com",
+"url": "https://steveblank.com/feed/",
+"from": "rss",
+"cat": "tech-news",
+"inapp": "No"
+},
+{
+"name": "bernsteinbear.com",
+"url": "https://bernsteinbear.com/feed.xml",
+"from": "rss",
+"cat": "tech-news",
+"inapp": "No"
+},
+{
+"name": "danieldelaney.net",
+"url": "https://danieldelaney.net/feed",
+"from": "rss",
+"cat": "tech-news",
+"inapp": "No"
+},
+{
+"name": "troyhunt.com",
+"url": "https://www.troyhunt.com/rss/",
+"from": "rss",
+"cat": "tech-news",
+"inapp": "No"
+},
+{
+"name": "herman.bearblog.dev",
+"url": "https://herman.bearblog.dev/feed/",
+"from": "rss",
+"cat": "tech-news",
+"inapp": "No"
+},
+{
+"name": "tomrenner.com",
+"url": "https://tomrenner.com/index.xml",
+"from": "rss",
+"cat": "tech-news",
+"inapp": "No"
+},
+{
+"name": "blog.pixelmelt.dev",
+"url": "https://blog.pixelmelt.dev/rss/",
+"from": "rss",
+"cat": "tech-news",
+"inapp": "No"
+},
+{
+"name": "martinalderson.com",
+"url": "https://martinalderson.com/feed.xml",
+"from": "rss",
+"cat": "tech-news",
+"inapp": "No"
+},
+{
+"name": "danielchasehooper.com",
+"url": "https://danielchasehooper.com/feed.xml",
+"from": "rss",
+"cat": "tech-news",
+"inapp": "No"
+},
+{
+"name": "grantslatton.com",
+"url": "https://grantslatton.com/rss.xml",
+"from": "rss",
+"cat": "tech-news",
+"inapp": "No"
+},
+{
+"name": "experimental-history.com",
+"url": "https://www.experimental-history.com/feed",
+"from": "rss",
+"cat": "tech-news",
+"inapp": "No"
+},
+{
+"name": "anildash.com",
+"url": "https://anildash.com/feed.xml",
+"from": "rss",
+"cat": "tech-news",
+"inapp": "No"
+},
+{
+"name": "aresluna.org",
+"url": "https://aresluna.org/main.rss",
+"from": "rss",
+"cat": "tech-news",
+"inapp": "No"
+},
+{
+"name": "michael.stapelberg.ch",
+"url": "https://michael.stapelberg.ch/feed.xml",
+"from": "rss",
+"cat": "tech-news",
+"inapp": "No"
+},
+{
+"name": "miguelgrinberg.com",
+"url": "https://blog.miguelgrinberg.com/feed",
+"from": "rss",
+"cat": "tech-news",
+"inapp": "No"
+},
+{
+"name": "keygen.sh",
+"url": "https://keygen.sh/blog/feed.xml",
+"from": "rss",
+"cat": "tech-news",
+"inapp": "No"
+},
+{
+"name": "computer.rip",
+"url": "https://computer.rip/rss.xml",
+"from": "rss",
+"cat": "tech-news",
+"inapp": "No"
+},
+{
+"name": "Google Research",
+"url": "https://research.google/blog/rss/",
+"from": "rss",
+"cat": "ai-research",
+"inapp": "No"
+},
+{
+"name": "PyTorch Blog",
+"url": "https://pytorch.org/blog/feed.xml",
+"from": "rss",
+"cat": "ai-research",
+"inapp": "No"
+},
+{
+"name": "Berkeley AI Research Blog",
+"url": "https://bair.berkeley.edu/blog/feed.xml",
+"from": "rss",
+"cat": "ai-research",
+"inapp": "No"
+},
+{
+"name": "Together AI Blog",
+"url": "https://www.together.ai/blog/rss.xml",
+"from": "rss",
+"cat": "ai-research",
+"inapp": "No"
+},
+{
+"name": "NVIDIA Technical Blog",
+"url": "https://developer.nvidia.com/blog/feed/",
+"from": "rss",
+"cat": "ai-research",
+"inapp": "No (app has the NVIDIA corporate blog, not the technical blog)"
+},
+{
+"name": "Netflix Technology Blog",
+"url": "https://netflixtechblog.com/feed",
+"from": "rss",
+"cat": "developer-community",
+"inapp": "No"
+},
+{
+"name": "Airbnb Tech Blog",
+"url": "https://medium.com/feed/airbnb-engineering",
+"from": "rss",
+"cat": "developer-community",
+"inapp": "No"
+},
+{
+"name": "Pinterest Engineering",
+"url": "https://medium.com/feed/pinterest-engineering",
+"from": "rss",
+"cat": "developer-community",
+"inapp": "No"
+},
+{
+"name": "Dropbox Tech",
+"url": "https://dropbox.tech/feed",
+"from": "rss",
+"cat": "developer-community",
+"inapp": "No"
+},
+{
+"name": "Datadog Engineering",
+"url": "https://www.datadoghq.com/blog/engineering/index.xml",
+"from": "rss",
+"cat": "developer-community",
+"inapp": "No"
+},
+{
+"name": "The Pragmatic Engineer",
+"url": "https://newsletter.pragmaticengineer.com/feed",
+"from": "rss",
+"cat": "developer-community",
+"inapp": "No"
+},
+{
+"name": "Intercom Blog",
+"url": "https://www.intercom.com/blog/feed/",
+"from": "rss",
+"cat": "product-design",
+"inapp": "No"
+},
+{
+"name": "Product Talk",
+"url": "https://www.producttalk.org/feed/",
+"from": "rss",
+"cat": "product-design",
+"inapp": "No"
+},
+{
+"name": "Silicon Valley Product Group",
+"url": "https://www.svpg.com/feed/",
+"from": "rss",
+"cat": "product-design",
+"inapp": "No"
+},
+{
+"name": "Lenny's Newsletter",
+"url": "https://www.lennysnewsletter.com/feed",
+"from": "rss",
+"cat": "startup-business",
+"inapp": "No"
+},
+{
+"name": "Stripe Blog",
+"url": "https://stripe.com/blog/feed.rss",
+"from": "rss",
+"cat": "startup-business",
+"inapp": "No"
+},
+{
+"name": "Anthropic Engineering Blog RSS Feed",
+"url": "https://raw.githubusercontent.com/Olshansk/rss-feeds/main/feeds/feed_anthropic_engineering.xml",
+"from": "hub",
+"cat": "Anthropic RSS Feed",
+"inapp": "Yes: Anthropic Engineering"
+},
+{
+"name": "Anthropic Research RSS Feed",
+"url": "https://raw.githubusercontent.com/Olshansk/rss-feeds/main/feeds/feed_anthropic_research.xml",
+"from": "hub",
+"cat": "Anthropic RSS Feed",
+"inapp": "Yes: Anthropic Research"
+},
+{
+"name": "Anthropic News RSS (GitHub Mirror)",
+"url": "https://raw.githubusercontent.com/Olshansk/rss-feeds/main/feeds/feed_anthropic_news.xml",
+"from": "hub",
+"cat": "Anthropic RSS Feed",
+"inapp": "Yes: Anthropic"
+},
+{
+"name": "Anthropic System Status Atom Feed",
+"url": "https://status.anthropic.com/history.atom",
+"from": "hub",
+"cat": "Anthropic RSS Feed",
+"inapp": "No"
+},
+{
+"name": "Lil’Log (Lilian Weng)",
+"url": "https://lilianweng.github.io/index.xml",
+"from": "hub",
+"cat": "Best AI RSS Feeds & Developer Newsletters",
+"inapp": "No"
+},
+{
+"name": "Ahead of AI (Sebastian Raschka)",
+"url": "https://magazine.sebastianraschka.com/feed",
+"from": "hub",
+"cat": "Best AI RSS Feeds & Developer Newsletters",
+"inapp": "Yes: Ahead of AI"
+},
+{
+"name": "Import AI (Jack Clark)",
+"url": "https://importai.substack.com/feed",
+"from": "hub",
+"cat": "Best AI RSS Feeds & Developer Newsletters",
+"inapp": "Yes: Import AI"
+},
+{
+"name": "OpenAI Blog RSS Feed (Legacy Alias)",
+"url": "https://openai.com/blog/rss.xml",
+"from": "hub",
+"cat": "OpenAI RSS Feed",
+"inapp": "No"
+},
+{
+"name": "OpenAI Status Atom Feed",
+"url": "https://status.openai.com/history.atom",
+"from": "hub",
+"cat": "OpenAI RSS Feed",
+"inapp": "No"
+},
+{
+"name": "OpenAI Developer Community (Latest)",
+"url": "https://community.openai.com/latest.rss",
+"from": "hub",
+"cat": "OpenAI RSS Feed",
+"inapp": "No"
+},
+{
+"name": "Google AI Blog (The Keyword)",
+"url": "https://blog.google/technology/ai/rss/",
+"from": "hub",
+"cat": "Google DeepMind & Gemini RSS Feeds",
+"inapp": "Partly: app uses the Google AI section feed"
+},
+{
+"name": "Google Developers Blog Atom Feed",
+"url": "https://developers.googleblog.com/feeds/posts/default",
+"from": "hub",
+"cat": "Google DeepMind & Gemini RSS Feeds",
+"inapp": "No"
+},
+{
+"name": "WindFlash Complete Guide: Claude Code Frontend Design Skill",
+"url": "https://windflash.us/blog/complete-guide-building-a-claude-code-frontend-design-skillset-from-scratch",
+"from": "hub",
+"cat": "Claude Code Skills, Plugins & MCP Directory",
+"inapp": "No"
+},
+{
+"name": "arXiv cs.LG — Machine Learning",
+"url": "https://rss.arxiv.org/rss/cs.LG",
+"from": "hub",
+"cat": "arXiv cs.AI RSS Feed & ML Paper Feeds",
+"inapp": "No"
+},
+{
+"name": "arXiv cs.CL — Computation and Language (LLMs & NLP)",
+"url": "https://rss.arxiv.org/rss/cs.CL",
+"from": "hub",
+"cat": "arXiv cs.AI RSS Feed & ML Paper Feeds",
+"inapp": "No"
+},
+{
+"name": "arXiv cs.CV — Computer Vision & Multimodal",
+"url": "https://rss.arxiv.org/rss/cs.CV",
+"from": "hub",
+"cat": "arXiv cs.AI RSS Feed & ML Paper Feeds",
+"inapp": "No"
+},
+{
+"name": "arXiv Combined AI + ML + LLM Feed",
+"url": "https://rss.arxiv.org/rss/cs.AI+cs.LG+cs.CL",
+"from": "hub",
+"cat": "arXiv cs.AI RSS Feed & ML Paper Feeds",
+"inapp": "No"
+},
+{
+"name": "anthropics/skills commits",
+"url": "https://github.com/anthropics/skills/commits/main.atom",
+"from": "extra",
+"cat": "repos",
+"inapp": "No"
+},
+{
+"name": "MCP servers releases",
+"url": "https://github.com/modelcontextprotocol/servers/releases.atom",
+"from": "extra",
+"cat": "repos",
+"inapp": "No"
+},
+{
+"name": "MCP servers commits",
+"url": "https://github.com/modelcontextprotocol/servers/commits/main.atom",
+"from": "extra",
+"cat": "repos",
+"inapp": "No"
+}
+]
