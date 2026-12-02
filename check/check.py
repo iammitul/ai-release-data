@@ -1,7 +1,14 @@
 """One-off: fetch candidate feeds and measure freshness, volume and AI share."""
 import sys, json, time, calendar, re, concurrent.futures as cf
-sys.path.insert(0, 'tools')
-import build_feeds as bf, feedparser
+import feedparser, html, urllib.request, types
+bf = types.SimpleNamespace()
+_ns = {}
+exec(open('tools/build_feeds.py').read().split('def log(')[0], _ns)
+bf.UA, bf.AI_RE, bf.html = _ns['UA'], _ns['AI_RE'], html
+def _get(url, headers=None):
+    h = {"User-Agent": bf.UA, "Accept": "*/*"}; h.update(headers or {})
+    with urllib.request.urlopen(urllib.request.Request(url, headers=h), timeout=30) as r: return r.read()
+bf.get = _get
 feeds = json.load(open('check/list.json'))
 now = time.time()
 BROWSER = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36"
