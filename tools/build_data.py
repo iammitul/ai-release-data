@@ -30,6 +30,15 @@ V2_SKIP = {"decision", "embedding", "reranking", "extraction"}
 KNOWN_FLAGS = {"open_weights", "v2_only"}
 STALE_DAYS = 10
 problems = []
+# Lab display names, from each lab's lab.toml ("ByteDance Seed"). The app uses its own
+# list first and falls back to this, so a new lab never shows as a raw folder name.
+lab_names = {}
+labs_dir = os.path.join(root, "labs")
+for lab in (os.listdir(labs_dir) if os.path.isdir(labs_dir) else []):
+    f = os.path.join(labs_dir, lab, "lab.toml")
+    if os.path.exists(f):
+        name = tomllib.load(open(f, "rb")).get("name")
+        if name: lab_names[lab] = name
 models, catalog = {}, {}
 for d, _, fs in os.walk(os.path.join(root, "models")):
     for f in fs:
@@ -56,9 +65,11 @@ for d, _, fs in os.walk(os.path.join(root, "models")):
         if t.get("links"): m["links"] = [{k: l[k] for k in ("label", "url", "type") if k in l} for l in t["links"]]
         if t.get("benchmarks"): m["benchmarks"] = [{k: b[k] for k in ("name", "score", "metric") if k in b} for b in t["benchmarks"]]
         if t.get("capabilities", {}).get("reasoning", {}).get("supported"): m["reasoning"] = True
-        catalog[mid] = m
         if not v2:
-            models[mid] = m
+            models[mid] = dict(m)
+        if mid.split("/")[0] in lab_names:
+            m["lab"] = lab_names[mid.split("/")[0]]
+        catalog[mid] = m
 if len(models) < 50 or len(catalog) < len(models):
     sys.exit(f"Only {len(models)} models ({len(catalog)} in the catalog) found, refusing to write")
 os.makedirs(out, exist_ok=True)
