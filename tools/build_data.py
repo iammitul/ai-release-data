@@ -54,7 +54,9 @@ for d, _, fs in os.walk(os.path.join(root, "models")):
                 problems.append(f"New flag '{k} = true' in {mid}: check whether it hides models from models.json.")
         v2 = t.get("v2_only") is True
         if kind == "decision" or (v2 and kind in V2_SKIP): continue
-        if not t.get("release_date"): continue
+        if not t.get("release_date"):
+            problems.append(f"{mid} has no release date, so it is left out: find its date or ask models.dev to add one.")
+            continue
         m = {"id": mid, "name": t["name"], "description": t.get("description", ""), "release_date": str(t["release_date"]),
              "open_weights": bool(t.get("open_weights", False)),
              "modalities": {"input": uniq(map(mod, t.get("modalities", {}).get("input", []))),
