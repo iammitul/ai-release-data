@@ -4,7 +4,7 @@ name: Update release data
 
 on:
   schedule:
-    - cron: "17 */6 * * *"
+    - cron: "17 * * * *"
   workflow_dispatch:
 
 permissions:
@@ -17,11 +17,20 @@ jobs:
       - uses: actions/checkout@v4
       - name: Get the open source catalog
         run: git clone --depth 1 https://github.com/anomalyco/models.dev /tmp/models-dev
-      - name: Build models.json
+      - name: Build models.json and catalog.json
         run: python3 tools/build_data.py /tmp/models-dev .
       - name: Commit when it changed
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add models.json
+          git add models.json catalog.json
           git diff --cached --quiet || (git commit -m "Update release data" && git push)
+      # Fails the run (GitHub emails the owner) when models.dev changes in a way that could
+      # hide new releases from us again. The data above is already saved either way.
+      - name: Health check
+        run: |
+          if [ -s health.txt ]; then
+            { echo "## Release data needs a look"; cat health.txt; } >> "$GITHUB_STEP_SUMMARY"
+            cat health.txt
+            exit 1
+          fi

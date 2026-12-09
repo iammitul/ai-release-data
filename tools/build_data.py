@@ -1,10 +1,19 @@
-"""Builds models.json from a checkout of the open source models.dev catalog.
+"""Builds models.json and catalog.json from a checkout of the open source models.dev catalog.
 
 Usage: python3 tools/build_data.py <path to models.dev checkout> <output folder>
-The output uses the same shape as https://models.dev/models.json, trimmed to the
-fields the app reads.
+Both use the same shape as https://models.dev/models.json, trimmed to the fields the app reads.
+
+- models.json: only what models.dev's own models.json lists. Apps up to 1.11 read it as a backup.
+- catalog.json: models.json plus the models models.dev marks "v2_only" (most new image, video,
+  voice and live models, and some chat models), which its models.json leaves out. Apps from
+  1.12 read this first. Kinds nobody follows (decision, embedding, reranking, extraction) are
+  left out of the v2-only extras.
+
+Anything that could make us miss releases again goes to health.txt, which the workflow turns
+into a failed run (and an email): a model type or a hiding flag we have not seen before, or
+no new model for a long time.
 """
-import sys, os, json, tomllib
+import sys, os, json, tomllib, datetime
 root, out = sys.argv[1], sys.argv[2]
 def mod(m):
     if m == "application/pdf": return "pdf"
@@ -15,15 +24,28 @@ def uniq(xs):
     for x in xs:
         if x not in r: r.append(x)
     return r
-models = {}
+KNOWN_TYPES = {"chat", "image", "video", "embedding", "speech", "transcription", "reranking",
+               "realtime", "audio", "decision", "extraction"}
+V2_SKIP = {"decision", "embedding", "reranking", "extraction"}
+KNOWN_FLAGS = {"open_weights", "v2_only"}
+STALE_DAYS = 10
+problems = []
+models, catalog = {}, {}
 for d, _, fs in os.walk(os.path.join(root, "models")):
     for f in fs:
         if not f.endswith(".toml"): continue
         p = os.path.join(d, f)
         t = tomllib.load(open(p, "rb"))
-        if t.get("v2_only") is True or t.get("type") == "decision": continue
-        if not t.get("release_date"): continue
         mid = os.path.relpath(p, os.path.join(root, "models"))[:-5].replace(os.sep, "/")
+        kind = t.get("type", "chat")
+        if kind not in KNOWN_TYPES:
+            problems.append(f"New model type '{kind}' in {mid}: decide whether the app should show it (KNOWN_TYPES, V2_SKIP).")
+        for k, v in t.items():
+            if isinstance(v, bool) and k not in KNOWN_FLAGS and v:
+                problems.append(f"New flag '{k} = true' in {mid}: check whether it hides models from models.json.")
+        v2 = t.get("v2_only") is True
+        if kind == "decision" or (v2 and kind in V2_SKIP): continue
+        if not t.get("release_date"): continue
         m = {"id": mid, "name": t["name"], "description": t.get("description", ""), "release_date": str(t["release_date"]),
              "open_weights": bool(t.get("open_weights", False)),
              "modalities": {"input": uniq(map(mod, t.get("modalities", {}).get("input", []))),
@@ -34,9 +56,18 @@ for d, _, fs in os.walk(os.path.join(root, "models")):
         if t.get("links"): m["links"] = [{k: l[k] for k in ("label", "url", "type") if k in l} for l in t["links"]]
         if t.get("benchmarks"): m["benchmarks"] = [{k: b[k] for k in ("name", "score", "metric") if k in b} for b in t["benchmarks"]]
         if t.get("capabilities", {}).get("reasoning", {}).get("supported"): m["reasoning"] = True
-        models[mid] = m
-if len(models) < 50:
-    sys.exit(f"Only {len(models)} models found, refusing to write")
+        catalog[mid] = m
+        if not v2:
+            models[mid] = m
+if len(models) < 50 or len(catalog) < len(models):
+    sys.exit(f"Only {len(models)} models ({len(catalog)} in the catalog) found, refusing to write")
 os.makedirs(out, exist_ok=True)
-json.dump(dict(sorted(models.items())), open(os.path.join(out, "models.json"), "w"), ensure_ascii=False, separators=(",", ":"))
-print("models written:", len(models), "newest:", max(m["release_date"] for m in models.values()))
+for name, data in (("models.json", models), ("catalog.json", catalog)):
+    json.dump(dict(sorted(data.items())), open(os.path.join(out, name), "w"), ensure_ascii=False, separators=(",", ":"))
+newest = max(m["release_date"] for m in catalog.values())
+age = (datetime.date.today() - datetime.date.fromisoformat(newest[:10])).days
+if age > STALE_DAYS:
+    problems.append(f"Newest model in the catalog is from {newest} ({age} days ago): models.dev may have moved or changed.")
+with open(os.path.join(out, "health.txt"), "w") as f:
+    f.write("".join(f"- {x}\n" for x in dict.fromkeys(problems)))
+print("models.json:", len(models), "catalog.json:", len(catalog), "newest:", newest, "problems:", len(problems))

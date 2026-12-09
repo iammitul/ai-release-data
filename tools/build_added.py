@@ -1,6 +1,6 @@
 """Keeps the date each model first appeared in models.dev, shown as "Added" in the app.
 
-Usage: build_added.py <models.json fallback> <prev dir> <out dir>
+Usage: build_added.py <catalog.json> <prev dir> <out dir>
 
 Dates come from three places, earliest wins:
   - tools/added_seed.json: worked out once from the models.dev git history (the day each
@@ -30,13 +30,17 @@ def load(path):
         return None
 
 
-def model_ids(fallback):
-    try:
-        raw = urllib.request.urlopen(urllib.request.Request("https://models.dev/models.json", headers=UA), timeout=60).read()
-        data = json.loads(raw)
-    except Exception as ex:  # models.dev down: use the copy in this repo
-        print("models.dev unreachable, using", fallback, ex)
-        data = load(fallback) or {}
+def model_ids(catalog):
+    # Our catalog.json (rebuilt hourly from the models.dev repo) also lists the v2-only models
+    # that models.dev's own models.json leaves out, so it comes first.
+    data = load(catalog)
+    if not data:
+        try:
+            raw = urllib.request.urlopen(urllib.request.Request("https://models.dev/models.json", headers=UA), timeout=60).read()
+            data = json.loads(raw)
+        except Exception as ex:
+            print("no catalog and models.dev unreachable", ex)
+            data = {}
     return [k for k in data if isinstance(k, str) and "/" in k]
 
 
