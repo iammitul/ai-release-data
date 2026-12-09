@@ -157,6 +157,11 @@ def canon(u):
                                     urllib.parse.urlencode(q), ""))
 
 
+def title_key(title):
+    t = (title or "").lower().translate(str.maketrans({"\u2018": "'", "\u2019": "'", "\u201c": '"', "\u201d": '"'}))
+    return re.sub(r"[^a-z0-9]+", " ", t).strip()
+
+
 def item_id(url):
     return hashlib.sha1(canon(url).encode()).hexdigest()[:16]
 
@@ -416,6 +421,16 @@ def build_tab(tab, sources, fetched):
         if src.get("skip_releases") and RELEASE_NOTE_RE.match(it["title"]):
             continue
         merged[pid] = it
+    # The same post can come twice from one source under two links (Google files a post in
+    # two categories; Import AI has two addresses). Keep the copy seen first.
+    first = {}
+    for it in sorted(merged.values(), key=lambda i: (i.get("seen") or 0, i["id"])):
+        key = (it["src"], title_key(it["title"]))
+        other = first.get(key)
+        if other is not None and abs((other["ts"] or 0) - (it["ts"] or 0)) <= 3 * DAY:
+            del merged[it["id"]]
+        else:
+            first[key] = it
     labs = {s["id"] for s in sources if is_lab(s)}
     # Cards sort by when we first saw them, so fresh posts land on top. A post we only saw
     # well after it was published (a late run, a list that adds older items) goes to its
