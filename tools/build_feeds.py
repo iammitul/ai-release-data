@@ -212,9 +212,16 @@ OG_PER_RUN = 500        # at most this many pages are read per run; the rest wai
 OG_KEEP_DAYS = 30
 
 
+# Sites that refuse every automated read; asking them each hour only wastes time.
+NO_PREVIEW_HOSTS = ("producthunt.com",)
+
+
 def page_image(url):
     """The preview image a page gives to link previews (og:image), or "" if it has none.
     Raises on a network error so the page can be tried again later."""
+    host = urllib.parse.urlsplit(url).netloc.lower()
+    if any(host == h or host.endswith("." + h) for h in NO_PREVIEW_HOSTS):
+        return ""
     req = urllib.request.Request(url, headers={"User-Agent": BROWSER_UA, "Accept": "text/html,*/*;q=0.5",
                                                "Accept-Language": "en"})
     with urllib.request.urlopen(req, timeout=12) as r:
