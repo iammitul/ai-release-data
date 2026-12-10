@@ -379,10 +379,13 @@ def ph_by_name(items, cache):
     try:
         while want and pages < 12:
             cursor = f', after: "{after}"' if after else ""
-            data = ph_query('query { posts(order: NEWEST, first: 50, postedAfter: "%s"%s) { pageInfo { endCursor hasNextPage } '
+            data = ph_query('query { posts(featured: true, order: NEWEST, first: 50, postedAfter: "%s"%s) { pageInfo { endCursor hasNextPage } '
                             'edges { node { name thumbnail { url } media { type url } } } } }' % (since, cursor))
             posts = data.get("posts") or {}
-            for edge in posts.get("edges") or []:
+            edges = posts.get("edges") or []
+            if pages == 0 and edges:
+                log("  Product Hunt sample:", [e["node"].get("name") for e in edges[:3]], "want e.g.", list(want)[:3])
+            for edge in edges:
                 node = edge.get("node") or {}
                 it = want.pop(title_key(node.get("name")), None)
                 if it is not None:
@@ -396,8 +399,9 @@ def ph_by_name(items, cache):
             after = info.get("endCursor")
     except Exception as e:
         log("Product Hunt API error:", type(e).__name__, str(e)[:120])
-    for it in want.values():
-        cache[it["id"]] = {"u": "", "t": NOW, "ph": 1}
+    if pages and not (posts.get("pageInfo") or {}).get("hasNextPage", True):
+        for it in want.values():          # searched every recent launch: give up on these
+            cache[it["id"]] = {"u": "", "t": NOW, "ph": 1}
     log(f"Product Hunt by name: {got} pictures for {len(todo)} older cards ({pages} pages)")
 
 
