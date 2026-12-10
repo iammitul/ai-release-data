@@ -267,6 +267,7 @@ def add_previews(items, sources):
     cache = STATE.setdefault("og", {})
     page_desc = {s["id"] for s in sources if s.get("page_summary")}
     ph_thumbs(items, cache)
+    ph_by_name(items, cache)
 
     def wanted(i):
         c = cache.get(i["id"])
@@ -337,25 +338,67 @@ def ph_thumbs(items, cache):
         q = "query {" + " ".join(f'p{n}: post(id: "{it["_phid"]}") {{ thumbnail {{ url }} media {{ type url }} }}'
                                  for n, it in enumerate(batch)) + "}"
         try:
-            req = urllib.request.Request("https://api.producthunt.com/v2/api/graphql",
-                                         data=json.dumps({"query": q}).encode(),
-                                         headers={"Authorization": f"Bearer {PH_TOKEN}", "Content-Type": "application/json",
-                                                  "Accept": "application/json", "User-Agent": UA})
-            with urllib.request.urlopen(req, timeout=30) as r:
-                data = json.load(r).get("data") or {}
+            data = ph_query(q)
         except Exception as e:
             log("Product Hunt API error:", type(e).__name__, str(e)[:120])
             return
         for n, it in enumerate(batch):
-            post = data.get(f"p{n}") or {}
-            media = [m["url"] for m in post.get("media") or [] if m.get("type") == "image" and good_image(m.get("url"))]
-            thumb = (post.get("thumbnail") or {}).get("url")
-            u = media[0] if media else (thumb if good_image(thumb) else "")
-            if u and "imgix.net" in u:
-                u = u.split("?")[0] + "?auto=format&fit=max&w=800"
+            u = ph_picture(data.get(f"p{n}") or {})
             cache[it["id"]] = {"u": u, "t": NOW, "ph": 1}
             got += bool(u)
     log(f"Product Hunt: {got} pictures for {len(todo)} launches")
+
+
+def ph_query(q):
+    req = urllib.request.Request("https://api.producthunt.com/v2/api/graphql",
+                                 data=json.dumps({"query": q}).encode(),
+                                 headers={"Authorization": f"Bearer {PH_TOKEN}", "Content-Type": "application/json",
+                                          "Accept": "application/json", "User-Agent": UA})
+    with urllib.request.urlopen(req, timeout=30) as r:
+        return json.load(r).get("data") or {}
+
+
+def ph_picture(post):
+    media = [m["url"] for m in post.get("media") or [] if m.get("type") == "image" and good_image(m.get("url"))]
+    thumb = (post.get("thumbnail") or {}).get("url")
+    u = media[0] if media else (thumb if good_image(thumb) else "")
+    if u and "imgix.net" in u:
+        u = u.split("?")[0] + "?auto=format&fit=max&w=800"
+    return u
+
+
+def ph_by_name(items, cache):
+    """Cards kept from earlier runs have no launch id; match them to recent launches by name."""
+    todo = [i for i in items if i["src"].startswith("producthunt") and not i.get("_phid") and not i.get("image")
+            and not (cache.get(i["id"]) or {}).get("ph")]
+    if not todo or not PH_TOKEN:
+        return
+    want = {title_key(i["title"]): i for i in todo}
+    since = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(NOW - KEEP_DAYS["products"] * DAY - DAY))
+    after, pages, got = None, 0, 0
+    try:
+        while want and pages < 12:
+            cursor = f', after: "{after}"' if after else ""
+            data = ph_query('query { posts(order: NEWEST, first: 50, postedAfter: "%s"%s) { pageInfo { endCursor hasNextPage } '
+                            'edges { node { name thumbnail { url } media { type url } } } } }' % (since, cursor))
+            posts = data.get("posts") or {}
+            for edge in posts.get("edges") or []:
+                node = edge.get("node") or {}
+                it = want.pop(title_key(node.get("name")), None)
+                if it is not None:
+                    u = ph_picture(node)
+                    cache[it["id"]] = {"u": u, "t": NOW, "ph": 1}
+                    got += bool(u)
+            pages += 1
+            info = posts.get("pageInfo") or {}
+            if not info.get("hasNextPage"):
+                break
+            after = info.get("endCursor")
+    except Exception as e:
+        log("Product Hunt API error:", type(e).__name__, str(e)[:120])
+    for it in want.values():
+        cache[it["id"]] = {"u": "", "t": NOW, "ph": 1}
+    log(f"Product Hunt by name: {got} pictures for {len(todo)} older cards ({pages} pages)")
 
 
 def prune_previews():
