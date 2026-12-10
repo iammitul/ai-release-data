@@ -373,11 +373,16 @@ def ph_by_name(items, cache):
             and (cache.get(i["id"]) or {}).get("ph") != 2]
     if not todo or not PH_TOKEN:
         return
-    want = {title_key(i["title"]): i for i in todo}
+    # The feed sometimes adds the maker ("Nano Banana 3 by Gemini"); the API name doesn't.
+    want = {}
+    for i in todo:
+        k = title_key(i["title"])
+        want[k] = i
+        want.setdefault(re.sub(r" by [a-z0-9 ]+$", "", k), i)
     since = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(NOW - KEEP_DAYS["products"] * DAY - DAY))
     after, pages, got = None, 0, 0
     try:
-        while want and pages < 12:
+        while want and pages < 20:
             cursor = f', after: "{after}"' if after else ""
             data = ph_query('query { posts(featured: true, order: NEWEST, first: 50, postedAfter: "%s"%s) { pageInfo { endCursor hasNextPage } '
                             'edges { node { name thumbnail { url } media { type url } } } } }' % (since, cursor))
@@ -388,7 +393,7 @@ def ph_by_name(items, cache):
             for edge in edges:
                 node = edge.get("node") or {}
                 it = want.pop(title_key(node.get("name")), None)
-                if it is not None:
+                if it is not None and (cache.get(it["id"]) or {}).get("ph") != 2:
                     u = ph_picture(node)
                     cache[it["id"]] = {"u": u, "t": NOW, "ph": 2}
                     got += bool(u)
@@ -401,7 +406,8 @@ def ph_by_name(items, cache):
         log("Product Hunt API error:", type(e).__name__, str(e)[:120])
     if pages and not (posts.get("pageInfo") or {}).get("hasNextPage", True):
         for it in want.values():          # searched every recent launch: give up on these
-            cache[it["id"]] = {"u": "", "t": NOW, "ph": 2}
+            if (cache.get(it["id"]) or {}).get("ph") != 2:
+                cache[it["id"]] = {"u": "", "t": NOW, "ph": 2}
     log(f"Product Hunt by name: {got} pictures for {len(todo)} older cards ({pages} pages)")
 
 
