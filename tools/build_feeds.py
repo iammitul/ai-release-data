@@ -197,6 +197,81 @@ def image(e):
     return None
 
 
+# ---------------------------------------------------------------- preview images
+
+OG_RE = [re.compile(p, re.I) for p in (
+    r'<meta[^>]+(?:property|name)=["\']og:image(?::secure_url|:url)?["\'][^>]*content=["\']([^"\']+)',
+    r'<meta[^>]+content=["\']([^"\']+)["\'][^>]*(?:property|name)=["\']og:image(?::secure_url|:url)?["\']',
+    r'<meta[^>]+(?:property|name)=["\']twitter:image(?::src)?["\'][^>]*content=["\']([^"\']+)',
+    r'<meta[^>]+content=["\']([^"\']+)["\'][^>]*(?:property|name)=["\']twitter:image(?::src)?["\']',
+    r'<link[^>]+rel=["\']image_src["\'][^>]*href=["\']([^"\']+)',
+)]
+OG_TRIES = 3            # a page that failed to load is tried again on the next runs, then given up
+OG_PER_RUN = 500        # at most this many pages are read per run; the rest wait for the next hour
+OG_KEEP_DAYS = 30
+
+
+def page_image(url):
+    """The preview image a page gives to link previews (og:image), or "" if it has none.
+    Raises on a network error so the page can be tried again later."""
+    req = urllib.request.Request(url, headers={"User-Agent": BROWSER_UA, "Accept": "text/html,*/*;q=0.5",
+                                               "Accept-Language": "en"})
+    with urllib.request.urlopen(req, timeout=12) as r:
+        if "html" not in (r.headers.get("Content-Type") or "html").lower():
+            return ""          # a PDF or a file: nothing to show
+        head = r.read(400_000).decode("utf-8", "replace")
+        base = r.geturl()
+    head = head.split("</head>", 1)[0] if "</head>" in head else head
+    for rx in OG_RE:
+        m = rx.search(head)
+        if m:
+            u = urllib.parse.urljoin(base, html.unescape(m.group(1).strip()))
+            if u.startswith("http://"):
+                u = "https://" + u[7:]
+            if good_image(u):
+                return u
+    return ""
+
+
+def add_previews(items):
+    """Gives cards without a picture the page's own preview image. Each page is read once."""
+    cache = STATE.setdefault("og", {})
+    todo = [i for i in items if not i.get("image") and i.get("url")
+            and (i["id"] not in cache or (cache[i["id"]].get("u") is None and cache[i["id"]].get("n", 0) < OG_TRIES))]
+    todo = todo[:OG_PER_RUN]
+
+    def one(it):
+        try:
+            return it, page_image(it["url"]), None
+        except Exception as e:
+            return it, None, f"{type(e).__name__}"
+
+    found = failed = 0
+    if todo:
+        with cf.ThreadPoolExecutor(16) as pool:
+            for it, u, err in pool.map(one, todo):
+                c = cache.get(it["id"], {})
+                if err:
+                    cache[it["id"]] = {"u": None, "n": c.get("n", 0) + 1, "t": NOW}
+                    failed += 1
+                else:
+                    cache[it["id"]] = {"u": u, "t": NOW}
+                    found += bool(u)
+    for it in items:
+        u = (cache.get(it["id"]) or {}).get("u")
+        if not it.get("image") and u:
+            it["image"] = u
+    STATE.setdefault("og_stats", []).append({"read": len(todo), "found": found, "failed": failed})
+    log(f"preview images: read {len(todo)} pages, found {found}, failed {failed}")
+
+
+def prune_previews():
+    cache = STATE.get("og", {})
+    for k in [k for k, v in cache.items() if v.get("t", 0) < NOW - OG_KEEP_DAYS * DAY]:
+        del cache[k]
+    STATE.pop("og_stats", None)
+
+
 # ---------------------------------------------------------------- fetching
 
 JSON_KINDS = ("hf_papers", "hf_models", "hf_spaces")
@@ -447,6 +522,7 @@ def build_tab(tab, sources, fetched):
     ranked = picks + [i for i in ranked if i["id"] not in pick_ids]
     others = [i for i in ranked if i["src"] not in labs][:CAP[tab]]
     items = sorted(others + [i for i in ranked if i["src"] in labs], key=lambda i: i["ts"], reverse=True)
+    add_previews(items)
     for i in items:
         if not i.get("image"):
             i.pop("image", None)
@@ -762,6 +838,7 @@ def main():
         entries, used, err = by_url[json.dumps(s["url"])]
         fetched[s["id"]] = (entries, used, err, {})
 
+    prune_previews()
     counts = {}
     for tab in ("news", "products"):
         counts[tab] = build_tab(tab, [s for s in sources if s["tab"] == tab], fetched)
@@ -788,6 +865,8 @@ def main():
         f.write(f"# Feed report {time.strftime('%Y-%m-%d %H:%M UTC', time.gmtime(NOW))}\n\n")
         f.write(f"News {counts['news']}, Products {counts['products']}, Repos {counts['repos']} "
                 f"({cands} candidates, {calls} GitHub lookups). Prices: {prices}\n\n")
+        og = state.get("og_stats", [])
+        f.write("Preview images: " + ", ".join(f"read {o['read']}, found {o['found']}, failed {o['failed']}" for o in og) + "\n\n")
         f.write("| tab | source | status | entries | kept/repos | url | error |\n|---|---|---|---|---|---|---|\n")
         f.write("\n".join(report) + "\n")
     log(open(os.path.join(OUT, "report.md")).read())
