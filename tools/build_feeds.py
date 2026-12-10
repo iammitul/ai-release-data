@@ -206,6 +206,7 @@ OG_RE = [re.compile(p, re.I) for p in (
     r'<meta[^>]+content=["\']([^"\']+)["\'][^>]*(?:property|name)=["\']twitter:image(?::src)?["\']',
     r'<link[^>]+rel=["\']image_src["\'][^>]*href=["\']([^"\']+)',
 )]
+ALT_LINK = re.compile(r'href=["\'](https?://(?:www\.)?producthunt\.com/r/[^"\']+)', re.I)
 OG_TRIES = 3            # a page that failed to load is tried again on the next runs, then given up
 OG_PER_RUN = 500        # at most this many pages are read per run; the rest wait for the next hour
 OG_KEEP_DAYS = 30
@@ -240,11 +241,21 @@ def add_previews(items):
             and (i["id"] not in cache or (cache[i["id"]].get("u") is None and cache[i["id"]].get("n", 0) < OG_TRIES))]
     todo = todo[:OG_PER_RUN]
 
+    errors = []
+
     def one(it):
-        try:
-            return it, page_image(it["url"]), None
-        except Exception as e:
-            return it, None, f"{type(e).__name__}"
+        pages = [it["url"]] + ([it["_page"]] if it.get("_page") else [])
+        err = None
+        for page in pages:
+            try:
+                u = page_image(page)
+                if u or page == pages[-1]:
+                    return it, u, None
+            except Exception as e:
+                err = f"{type(e).__name__}: {str(e)[:80]}"
+                if len(errors) < 6:
+                    errors.append(f"{urllib.parse.urlsplit(page).netloc} {err}")
+        return it, None, err
 
     found = failed = 0
     if todo:
@@ -261,6 +272,9 @@ def add_previews(items):
         u = (cache.get(it["id"]) or {}).get("u")
         if not it.get("image") and u:
             it["image"] = u
+        it.pop("_page", None)
+    for e in errors:
+        log("  preview error:", e)
     STATE.setdefault("og_stats", []).append({"read": len(todo), "found": found, "failed": failed})
     log(f"preview images: read {len(todo)} pages, found {found}, failed {failed}")
 
@@ -380,6 +394,11 @@ def items_from(src, entries):
                 continue
         it = {"id": item_id(link), "src": src["id"], "title": title, "summary": summary,
               "url": link, "image": image(e), "ts": when(e)}
+        # Product Hunt blocks reading its pages, but its feed links to the product's own site
+        # through a short redirect; that site's preview image is used instead.
+        alt = ALT_LINK.search(" ".join([e.get("summary") or ""] + [c.get("value") or "" for c in e.get("content") or []]))
+        if alt:
+            it["_page"] = html.unescape(alt.group(1))
         if points is not None:
             it["pts"] = points
         out.append(it)
