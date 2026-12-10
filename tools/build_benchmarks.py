@@ -1,4 +1,4 @@
-"""Builds benchmarks.json for the app from Epoch AI and LMArena.
+"""Builds benchmarks.json from Epoch AI and LMArena.
 
 Usage: python3 tools/build_benchmarks.py models.json <previous output dir> <output dir>
 
@@ -9,11 +9,11 @@ models.dev ids by normalized model name, and keep the thinking level they were r
 import csv, io, json, os, re, sys, time, urllib.parse, urllib.request, zipfile
 
 MODELS, PREV, OUT = sys.argv[1:4]
-UA = {"User-Agent": "AIReleaseTrackerBot/1.0 (+https://github.com/iammitul/ai-release-data)"}
+UA = {"User-Agent": "python-urllib/3"}
 NOW = int(time.time())
 
 EPOCH_ZIP = "https://epoch.ai/data/benchmark_data.zip"
-# Epoch-run benchmarks the app shows, with plain names and what they test.
+# Epoch-run benchmarks kept, with plain names and what they test.
 EPOCH = [
     ("gpqa_diamond", "GPQA Diamond", "PhD-level science questions"),
     ("otis_mock_aime_2024_2025", "AIME", "Competition math"),

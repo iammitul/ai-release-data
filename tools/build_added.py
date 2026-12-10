@@ -1,4 +1,4 @@
-"""Keeps the date each model first appeared in models.dev, shown as "Added" in the app.
+"""Keeps the date each model first appeared in models.dev.
 
 Usage: build_added.py <catalog.json> <prev dir> <out dir>
 
@@ -9,7 +9,7 @@ Dates come from three places, earliest wins:
   - for models first seen in the last few days: the day their file was first committed to
     models.dev, looked up on GitHub (so a skipped run never shifts a date to a later day)
   - today (UTC) for any model id seen for the first time, if that lookup fails
-The app decides when a date is worth showing (not before the release date, not the
+The reader decides when a date is worth showing (not before the release date, not the
 models.dev launch week), so this file keeps the raw first-seen date.
 """
 import datetime
@@ -19,7 +19,7 @@ import sys
 import urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-UA = {"User-Agent": "ai-release-data (github.com/iammitul/ai-release-data)"}
+UA = {"User-Agent": "python-urllib/3"}
 
 
 def load(path):

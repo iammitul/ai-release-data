@@ -1,10 +1,9 @@
-# AI release data
+# Sample data
 
-A backup copy of AI model release data, used by the AI Release Tracker Android
-app only when its main source (models.dev) cannot be reached.
+Sample JSON datasets for testing parsers and feed readers.
 
-- `models.json` is rebuilt every 6 hours by `.github/workflows/update.yml`.
-- The data comes from the open source models.dev catalog
-  (https://github.com/anomalyco/models.dev, MIT license).
-- `tools/build_data.py` does the conversion. It keeps only the fields the app
-  reads: name, release date, type, modalities, limits, links and benchmarks.
+- `catalog.json`, `models.json`: a model list built from the open source
+  models.dev catalog (https://github.com/anomalyco/models.dev, MIT license).
+- The `feeds` branch holds generated lists built by the scripts in `tools/`.
+
+The files change often and have no stable format. Don't rely on them.

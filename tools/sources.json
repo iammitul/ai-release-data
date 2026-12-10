@@ -1,7 +1,7 @@
 [
-  {"id": "picks-news", "name": "Our picks", "tab": "news", "group": "Our picks", "home": "https://play.google.com/store/apps/details?id=com.aireleasetracker.eliteproducts", "url": "picks", "kind": "picks", "desc": "Posts and videos picked by the developer"},
-  {"id": "picks-products", "name": "Our picks", "tab": "products", "group": "Our picks", "home": "https://play.google.com/store/apps/details?id=com.aireleasetracker.eliteproducts", "url": "picks", "kind": "picks", "desc": "Launches picked by the developer"},
-  {"id": "picks-repos", "name": "Our picks", "tab": "repos", "group": "Our picks", "home": "https://play.google.com/store/apps/details?id=com.aireleasetracker.eliteproducts", "url": "picks", "kind": "picks", "desc": "Projects picked by the developer", "on": false},
+  {"id": "picks-news", "name": "Our picks", "tab": "news", "group": "Our picks", "home": "$STORE_URL", "url": "picks", "kind": "picks", "desc": "Posts and videos picked by the developer"},
+  {"id": "picks-products", "name": "Our picks", "tab": "products", "group": "Our picks", "home": "$STORE_URL", "url": "picks", "kind": "picks", "desc": "Launches picked by the developer"},
+  {"id": "picks-repos", "name": "Our picks", "tab": "repos", "group": "Our picks", "home": "$STORE_URL", "url": "picks", "kind": "picks", "desc": "Projects picked by the developer", "on": false},
   {"id": "techcrunch-ai", "name": "TechCrunch AI", "tab": "news", "group": "Newsrooms", "home": "https://techcrunch.com/category/artificial-intelligence/", "url": "https://techcrunch.com/category/artificial-intelligence/feed/", "desc": "AI startups, funding and launches"},
   {"id": "verge-ai", "name": "The Verge AI", "tab": "news", "group": "Newsrooms", "home": "https://www.theverge.com/ai-artificial-intelligence", "url": "https://www.theverge.com/rss/ai-artificial-intelligence/index.xml", "desc": "Consumer AI and big tech", "filter": "ai"},
   {"id": "ars-ai", "name": "Ars Technica AI", "tab": "news", "group": "Newsrooms", "home": "https://arstechnica.com/ai/", "url": "https://arstechnica.com/ai/feed/", "desc": "Technical, skeptical reporting", "filter": "ai"},

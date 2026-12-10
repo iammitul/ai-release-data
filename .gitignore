@@ -1,1 +1,4 @@
 health.txt
+__pycache__/
+*.pyc
+tools/c/

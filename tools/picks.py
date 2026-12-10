@@ -1,4 +1,4 @@
-"""Adds or removes one of the developer's picks in picks.json.
+"""Adds or removes one manual entry in picks.json.
 
 Run by the picks workflow, which the phone shortcut starts:
     python3 tools/picks.py <shared text> <news|products|repos|remove> [note]

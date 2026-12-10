@@ -1,12 +1,12 @@
 """Builds models.json and catalog.json from a checkout of the open source models.dev catalog.
 
 Usage: python3 tools/build_data.py <path to models.dev checkout> <output folder>
-Both use the same shape as https://models.dev/models.json, trimmed to the fields the app reads.
+Both use the same shape as https://models.dev/models.json, trimmed to a few fields.
 
-- models.json: only what models.dev's own models.json lists. Apps up to 1.11 read it as a backup.
+- models.json: only what models.dev's own models.json lists. Kept for older readers.
 - catalog.json: models.json plus the models models.dev marks "v2_only" (most new image, video,
-  voice and live models, and some chat models), which its models.json leaves out. Apps from
-  1.12 read this first. Kinds nobody follows (decision, embedding, reranking, extraction) are
+  voice and live models, and some chat models), which its models.json leaves out. Newer
+  readers use this one. Kinds nobody follows (decision, embedding, reranking, extraction) are
   left out of the v2-only extras.
 
 Anything that could make us miss releases again goes to health.txt, which the workflow turns
@@ -30,7 +30,7 @@ V2_SKIP = {"decision", "embedding", "reranking", "extraction"}
 KNOWN_FLAGS = {"open_weights", "v2_only"}
 STALE_DAYS = 10
 problems = []
-# Lab display names, from each lab's lab.toml ("ByteDance Seed"). The app uses its own
+# Lab display names, from each lab's lab.toml ("ByteDance Seed"). A reader may use its own
 # list first and falls back to this, so a new lab never shows as a raw folder name.
 lab_names = {}
 labs_dir = os.path.join(root, "labs")
@@ -48,7 +48,7 @@ for d, _, fs in os.walk(os.path.join(root, "models")):
         mid = os.path.relpath(p, os.path.join(root, "models"))[:-5].replace(os.sep, "/")
         kind = t.get("type", "chat")
         if kind not in KNOWN_TYPES:
-            problems.append(f"New model type '{kind}' in {mid}: decide whether the app should show it (KNOWN_TYPES, V2_SKIP).")
+            problems.append(f"New model type '{kind}' in {mid}: decide whether to include it (KNOWN_TYPES, V2_SKIP).")
         for k, v in t.items():
             if isinstance(v, bool) and k not in KNOWN_FLAGS and v:
                 problems.append(f"New flag '{k} = true' in {mid}: check whether it hides models from models.json.")

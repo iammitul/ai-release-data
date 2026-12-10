@@ -1,6 +1,6 @@
-name: Picks
+name: Manual entry
 
-# Started by the phone shortcut: adds or removes one of the developer's picks,
+# Adds or removes one manual entry,
 # then rebuilds the feeds so the card shows (or goes) in about two minutes.
 
 on:
@@ -45,7 +45,7 @@ jobs:
           git add picks.json
           if git diff --cached --quiet; then echo "Nothing changed"; exit 0; fi
           git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
-            commit -qm "Picks: ${{ inputs.tab }}"
+            commit -qm "Manual entry: ${{ inputs.tab }}"
           git push -q
       - name: Rebuild the feeds now
         env:

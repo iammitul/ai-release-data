@@ -1,6 +1,6 @@
-name: Update feeds
+name: Refresh lists
 
-# Builds news.json, products.json, repos.json, prices.json and sources.json for the app.
+# Builds news.json, products.json, repos.json, prices.json and sources.json.
 # Output lives on the "feeds" branch as a single commit that is replaced every run,
 # so the repository history does not grow every hour.
 
@@ -34,6 +34,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PH_TOKEN: ${{ secrets.PH_TOKEN }}
+          STORE_URL: ${{ vars.STORE_URL }}
         run: python3 tools/build_feeds.py tools/sources.json prev out
       - name: Build benchmarks
         run: python3 tools/build_benchmarks.py catalog.json prev out || cp prev/benchmarks.json out/ 2>/dev/null || true
@@ -51,5 +52,5 @@ jobs:
           git init -q -b feeds
           git add -A
           git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
-            commit -qm "Feeds $(date -u +%Y-%m-%dT%H:%MZ)"
+            commit -qm "Data $(date -u +%Y-%m-%dT%H:%MZ)"
           git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" feeds

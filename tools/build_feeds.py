@@ -1,4 +1,4 @@
-"""Builds the News, Products, Repos and Prices feeds the app reads.
+"""Builds the sample news, products, repos and prices lists.
 
 Usage: python3 tools/build_feeds.py tools/sources.json <previous output dir> <output dir>
 
@@ -14,8 +14,8 @@ import feedparser
 SOURCES, PREV, OUT = sys.argv[1:4]
 NOW = int(time.time())
 DAY = 86400
-UA = "AIReleaseTrackerBot/1.0 (+https://github.com/iammitul/ai-release-data)"
-BROWSER_UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36 AIReleaseTracker"
+UA = "Mozilla/5.0 (compatible; feed-fetcher/1.0)"
+BROWSER_UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36"
 TOKEN = os.environ.get("GH_TOKEN", "")
 KEEP_DAYS = {"news": 5, "products": 15, "repos": 15}
 # Lab blogs post rarely, so they keep a longer window (and a few posts each) instead of vanishing after a week.
@@ -452,14 +452,14 @@ def fetch_source(src):
     return [], None, err
 
 
-# ---------------------------------------------------------------- the developer's picks
+# ---------------------------------------------------------------- manual entries
 
 PICKS_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "picks.json")
 PICK_DAYS = 15
 
 
 def pick_items(tab, sources, prev_seen):
-    """Cards for the developer's picks. They skip every filter, window and daily cap."""
+    """Cards for manual entries. They skip every filter, window and daily cap."""
     src = next((s for s in sources if s.get("kind") == "picks"), None)
     if not src:
         return []
@@ -666,7 +666,7 @@ def build_tab(tab, sources, fetched):
             it["seen"] = it["ts"] + LATE_SECS
     ranked = sorted(merged.values(), key=lambda i: i["ts"], reverse=True)
     # Day ranks: within each source and UTC day, 1 is the best card. Readers see the top
-    # perDay (3 by default) and can pick Fewer (1) or More (10) per source in 1.10.
+    # perDay (3 by default) and can pick Fewer (1) or More (10) per source in newer readers.
     ranked = day_ranks(ranked, by_id, {i["id"]: i.get("dr") for i in prev.values()})
     picks = pick_items(tab, sources, seen_before)
     pick_ids = {i["id"] for i in picks}
@@ -680,7 +680,7 @@ def build_tab(tab, sources, fetched):
         if not i.get("summary"):
             i.pop("summary", None)
     save(f"{tab}.v2.json", {"updated": NOW, "rules": RULES_VERSION, "items": items})
-    # Apps before 1.10 read this file: each source's default share, no extras.
+    # Older readers use this file: each source's default share, no extras.
     per_day = {s["id"]: s.get("perDay", PER_DAY) for s in sources}
     default = [i for i in items if i.get("dr") is None or i["dr"] <= per_day.get(i["src"], PER_DAY)]
     save(f"{tab}.json", {"updated": NOW, "rules": RULES_VERSION, "items": default})
@@ -964,6 +964,12 @@ def build_prices():
 
 # ---------------------------------------------------------------- main
 
+def home_of(s):
+    if s["home"] == "$STORE_URL":
+        return os.environ.get("STORE_URL") or "https://play.google.com/store/apps"
+    return s["home"]
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     sources = load(SOURCES, [])
@@ -1003,7 +1009,7 @@ def main():
         ok = err is None
         state.setdefault("health", {})[s["id"]] = {"lastOk": NOW if ok else prev_ok, "error": err}
         out_sources.append({k: v for k, v in {
-            "id": s["id"], "name": s["name"], "tab": s["tab"], "group": s["group"], "home": s["home"],
+            "id": s["id"], "name": s["name"], "tab": s["tab"], "group": s["group"], "home": home_of(s),
             "desc": s.get("desc"), "on": s.get("on", True), "ok": ok,
             **({"defaultOff": True} if s.get("defaultOff") else {}),
             **({"perDay": s.get("perDay", PER_DAY)} if s["tab"] in ("news", "products") else {}),
