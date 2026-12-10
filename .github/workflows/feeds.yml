@@ -33,6 +33,7 @@ jobs:
       - name: Build feeds
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PH_TOKEN: ${{ secrets.PH_TOKEN }}
         run: python3 tools/build_feeds.py tools/sources.json prev out
       - name: Build benchmarks
         run: python3 tools/build_benchmarks.py catalog.json prev out || cp prev/benchmarks.json out/ 2>/dev/null || true

@@ -206,7 +206,6 @@ OG_RE = [re.compile(p, re.I) for p in (
     r'<meta[^>]+content=["\']([^"\']+)["\'][^>]*(?:property|name)=["\']twitter:image(?::src)?["\']',
     r'<link[^>]+rel=["\']image_src["\'][^>]*href=["\']([^"\']+)',
 )]
-ALT_LINK = re.compile(r'href=["\'](https?://(?:www\.)?producthunt\.com/r/[^"\']+)', re.I)
 OG_TRIES = 3            # a page that failed to load is tried again on the next runs, then given up
 OG_PER_RUN = 500        # at most this many pages are read per run; the rest wait for the next hour
 OG_KEEP_DAYS = 30
@@ -216,20 +215,33 @@ OG_KEEP_DAYS = 30
 NO_PREVIEW_HOSTS = ("producthunt.com",)
 
 
+DESC_RE = [re.compile(p, re.I) for p in (
+    r'<meta[^>]+(?:property|name)=["\']og:description["\'][^>]*content=["\']([^"\']+)',
+    r'<meta[^>]+content=["\']([^"\']+)["\'][^>]*(?:property|name)=["\']og:description["\']',
+    r'<meta[^>]+name=["\']description["\'][^>]*content=["\']([^"\']+)',
+    r'<meta[^>]+content=["\']([^"\']+)["\'][^>]*name=["\']description["\']',
+)]
+
+
 def page_image(url):
-    """The preview image a page gives to link previews (og:image), or "" if it has none.
-    Raises on a network error so the page can be tried again later."""
+    return page_meta(url)[0]
+
+
+def page_meta(url):
+    """The preview image and description a page gives to link previews (og:image, og:description).
+    Either is "" when the page has none. Raises on a network error so the page can be tried again."""
     host = urllib.parse.urlsplit(url).netloc.lower()
     if any(host == h or host.endswith("." + h) for h in NO_PREVIEW_HOSTS):
-        return ""
+        return "", ""
     req = urllib.request.Request(url, headers={"User-Agent": BROWSER_UA, "Accept": "text/html,*/*;q=0.5",
                                                "Accept-Language": "en"})
     with urllib.request.urlopen(req, timeout=12) as r:
         if "html" not in (r.headers.get("Content-Type") or "html").lower():
-            return ""          # a PDF or a file: nothing to show
+            return "", ""      # a PDF or a file: nothing to show
         head = r.read(400_000).decode("utf-8", "replace")
         base = r.geturl()
     head = head.split("</head>", 1)[0] if "</head>" in head else head
+    image = ""
     for rx in OG_RE:
         m = rx.search(head)
         if m:
@@ -237,53 +249,113 @@ def page_image(url):
             if u.startswith("http://"):
                 u = "https://" + u[7:]
             if good_image(u):
-                return u
-    return ""
+                image = u
+                break
+    desc = ""
+    for rx in DESC_RE:
+        m = rx.search(head)
+        if m:
+            desc = text(m.group(1))
+            break
+    return image, desc
 
 
-def add_previews(items):
-    """Gives cards without a picture the page's own preview image. Each page is read once."""
+def add_previews(items, sources):
+    """Gives cards without a picture the page's own preview image, and cards from sources whose
+    feed summary is junk (an image's alt text, a category name) the page's own description.
+    Each page is read once; Product Hunt, which blocks page reads, goes through its API."""
     cache = STATE.setdefault("og", {})
-    todo = [i for i in items if not i.get("image") and i.get("url")
-            and (i["id"] not in cache or (cache[i["id"]].get("u") is None and cache[i["id"]].get("n", 0) < OG_TRIES))]
-    todo = todo[:OG_PER_RUN]
+    page_desc = {s["id"] for s in sources if s.get("page_summary")}
+    ph_thumbs(items, cache)
+
+    def wanted(i):
+        c = cache.get(i["id"])
+        if c is not None and c.get("u") is None and c.get("n", 0) >= OG_TRIES:
+            return False
+        if c is None or c.get("u") is None:
+            return not i.get("image") or i["src"] in page_desc
+        return i["src"] in page_desc and "d" not in c
+
+    todo = [i for i in items if i.get("url") and wanted(i)][:OG_PER_RUN]
 
     errors = []
 
     def one(it):
-        pages = [it["url"]] + ([it["_page"]] if it.get("_page") else [])
-        err = None
-        for page in pages:
-            try:
-                u = page_image(page)
-                if u or page == pages[-1]:
-                    return it, u, None
-            except Exception as e:
-                err = f"{type(e).__name__}: {str(e)[:80]}"
-                if len(errors) < 6:
-                    errors.append(f"{urllib.parse.urlsplit(page).netloc} {err}")
-        return it, None, err
+        try:
+            u, d = page_meta(it["url"])
+            return it, u, d, None
+        except Exception as e:
+            err = f"{type(e).__name__}: {str(e)[:80]}"
+            if len(errors) < 6:
+                errors.append(f"{urllib.parse.urlsplit(it['url']).netloc} {err}")
+            return it, None, None, err
 
     found = failed = 0
     if todo:
         with cf.ThreadPoolExecutor(16) as pool:
-            for it, u, err in pool.map(one, todo):
+            for it, u, d, err in pool.map(one, todo):
                 c = cache.get(it["id"], {})
                 if err:
                     cache[it["id"]] = {"u": None, "n": c.get("n", 0) + 1, "t": NOW}
                     failed += 1
                 else:
-                    cache[it["id"]] = {"u": u, "t": NOW}
+                    cache[it["id"]] = {"u": c.get("u") or u, "d": d, "t": NOW}
                     found += bool(u)
     for it in items:
-        u = (cache.get(it["id"]) or {}).get("u")
-        if not it.get("image") and u:
-            it["image"] = u
+        c = cache.get(it["id"]) or {}
+        if not it.get("image") and c.get("u"):
+            it["image"] = c["u"]
+        if it["src"] in page_desc and "d" in c:
+            d = c["d"]
+            # The page's own description replaces the feed's; none is better than alt text.
+            it["summary"] = "" if not d or d.lower().rstrip("…. ").strip() in it["title"].lower() else trim(JUNK.sub("", d))
         it.pop("_page", None)
+        it.pop("_phid", None)
     for e in errors:
         log("  preview error:", e)
     STATE.setdefault("og_stats", []).append({"read": len(todo), "found": found, "failed": failed})
     log(f"preview images: read {len(todo)} pages, found {found}, failed {failed}")
+
+
+PH_TOKEN = os.environ.get("PH_TOKEN", "")
+PH_BATCH = 20
+
+
+def ph_thumbs(items, cache):
+    """Product Hunt: the launch's first gallery image (or its thumbnail) from the official API."""
+    todo = [i for i in items if i.get("_phid") and not i.get("image")
+            and (i["id"] not in cache or (cache[i["id"]].get("u") is None and cache[i["id"]].get("n", 0) < OG_TRIES)
+                 or cache[i["id"]].get("u") == "")]
+    todo = [i for i in todo if not (cache.get(i["id"]) or {}).get("ph")]
+    if not todo or not PH_TOKEN:
+        if todo:
+            log("Product Hunt: no PH_TOKEN, skipping", len(todo), "launches")
+        return
+    got = 0
+    for k in range(0, len(todo), PH_BATCH):
+        batch = todo[k:k + PH_BATCH]
+        q = "query {" + " ".join(f'p{n}: post(id: "{it["_phid"]}") {{ thumbnail {{ url }} media {{ type url }} }}'
+                                 for n, it in enumerate(batch)) + "}"
+        try:
+            req = urllib.request.Request("https://api.producthunt.com/v2/api/graphql",
+                                         data=json.dumps({"query": q}).encode(),
+                                         headers={"Authorization": f"Bearer {PH_TOKEN}", "Content-Type": "application/json",
+                                                  "Accept": "application/json", "User-Agent": UA})
+            with urllib.request.urlopen(req, timeout=30) as r:
+                data = json.load(r).get("data") or {}
+        except Exception as e:
+            log("Product Hunt API error:", type(e).__name__, str(e)[:120])
+            return
+        for n, it in enumerate(batch):
+            post = data.get(f"p{n}") or {}
+            media = [m["url"] for m in post.get("media") or [] if m.get("type") == "image" and good_image(m.get("url"))]
+            thumb = (post.get("thumbnail") or {}).get("url")
+            u = media[0] if media else (thumb if good_image(thumb) else "")
+            if u and "imgix.net" in u:
+                u = u.split("?")[0] + "?auto=format&fit=max&w=800"
+            cache[it["id"]] = {"u": u, "t": NOW, "ph": 1}
+            got += bool(u)
+    log(f"Product Hunt: {got} pictures for {len(todo)} launches")
 
 
 def prune_previews():
@@ -403,9 +475,9 @@ def items_from(src, entries):
               "url": link, "image": image(e), "ts": when(e)}
         # Product Hunt blocks reading its pages, but its feed links to the product's own site
         # through a short redirect; that site's preview image is used instead.
-        alt = ALT_LINK.search(" ".join([e.get("summary") or ""] + [c.get("value") or "" for c in e.get("content") or []]))
-        if alt:
-            it["_page"] = html.unescape(alt.group(1))
+        m = re.search(r"Post/(\d+)", e.get("id") or "") if "producthunt.com" in json.dumps(src.get("url")) else None
+        if m:
+            it["_phid"] = m.group(1)
         if points is not None:
             it["pts"] = points
         out.append(it)
@@ -548,7 +620,7 @@ def build_tab(tab, sources, fetched):
     ranked = picks + [i for i in ranked if i["id"] not in pick_ids]
     others = [i for i in ranked if i["src"] not in labs][:CAP[tab]]
     items = sorted(others + [i for i in ranked if i["src"] in labs], key=lambda i: i["ts"], reverse=True)
-    add_previews(items)
+    add_previews(items, sources)
     for i in items:
         if not i.get("image"):
             i.pop("image", None)
