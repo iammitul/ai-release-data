@@ -370,7 +370,7 @@ def ph_picture(post):
 def ph_by_name(items, cache):
     """Cards kept from earlier runs have no launch id; match them to recent launches by name."""
     todo = [i for i in items if i["src"].startswith("producthunt") and not i.get("_phid") and not i.get("image")
-            and not (cache.get(i["id"]) or {}).get("ph")]
+            and (cache.get(i["id"]) or {}).get("ph") != 2]
     if not todo or not PH_TOKEN:
         return
     want = {title_key(i["title"]): i for i in todo}
@@ -390,7 +390,7 @@ def ph_by_name(items, cache):
                 it = want.pop(title_key(node.get("name")), None)
                 if it is not None:
                     u = ph_picture(node)
-                    cache[it["id"]] = {"u": u, "t": NOW, "ph": 1}
+                    cache[it["id"]] = {"u": u, "t": NOW, "ph": 2}
                     got += bool(u)
             pages += 1
             info = posts.get("pageInfo") or {}
@@ -401,7 +401,7 @@ def ph_by_name(items, cache):
         log("Product Hunt API error:", type(e).__name__, str(e)[:120])
     if pages and not (posts.get("pageInfo") or {}).get("hasNextPage", True):
         for it in want.values():          # searched every recent launch: give up on these
-            cache[it["id"]] = {"u": "", "t": NOW, "ph": 1}
+            cache[it["id"]] = {"u": "", "t": NOW, "ph": 2}
     log(f"Product Hunt by name: {got} pictures for {len(todo)} older cards ({pages} pages)")
 
 
