@@ -952,16 +952,37 @@ def released_for(m, index):
     return None
 
 
-# Main price source: API Price Index (CC BY 4.0, credit "API Price Index"); llmprices.org is the backup.
+# API Price Index (CC BY 4.0, credit "API Price Index"): fills in models.dev prices, and is the backup.
 # It lists every host; we keep only a lab's own API, so prices match what the lab charges.
 INDEX_PRICES = "https://apipriceindex.com/api/all.json"
 INDEX_MAKERS = {"openai", "anthropic", "google", "xai", "mistral", "deepseek", "alibaba", "moonshot",
                  "z-ai", "minimax", "cohere", "meta", "baidu", "reka", "stepfun", "xiaomi", "tencent",
                  "longcat", "upstage", "liquid", "inception", "poolside"}
 # The same lab under the price list's id and our catalog's id.
-MAKER_LABS = {"z-ai": {"zhipuai", "z-ai", "zai"}, "moonshot": {"moonshotai", "moonshot"},
+MAKER_LABS = {"z-ai": {"zhipuai", "z-ai", "zai"}, "zhipuai": {"zhipuai", "z-ai", "zai"},
+              "moonshot": {"moonshotai", "moonshot"}, "moonshotai": {"moonshotai", "moonshot"},
               "alibaba": {"alibaba", "qwen"}, "google": {"google", "gemini"}, "meta": {"meta", "meta-llama"},
               "xai": {"xai", "x-ai"}, "mistral": {"mistral", "mistralai"}, "longcat": {"meituan", "longcat"}}
+
+
+# One name per lab across all price sources: price alerts save the labs a user picked by name.
+VENDOR_NAMES = {"openai": "OpenAI", "anthropic": "Anthropic", "google": "Google", "xai": "xAI",
+                "mistral": "Mistral", "deepseek": "DeepSeek", "alibaba": "Qwen", "moonshot": "Moonshot AI",
+                "moonshotai": "Moonshot AI", "z-ai": "Z.ai", "zhipuai": "Z.ai", "minimax": "MiniMax",
+                "cohere": "Cohere", "meta": "Meta"}
+# The labs' own API listings on models.dev (not resellers such as Bedrock or OpenRouter).
+MODELS_DEV_LABS = ("openai", "anthropic", "google", "xai", "mistral", "deepseek", "alibaba", "moonshotai",
+                   "zhipuai", "minimax", "cohere", "meta")
+
+
+def catalog_labs():
+    """Which lab made each model in our catalog, by normalized id and name."""
+    lab_of = {}
+    for key, m in (load("catalog.json", {}) or {}).items():
+        for k in {_norm(key), _norm(m.get("id")), _norm(m.get("name"))}:
+            if k:
+                lab_of.setdefault(k, key.split("/", 1)[0].lower())
+    return lab_of
 
 
 def _context(n):
@@ -976,12 +997,7 @@ def _context(n):
 def index_prices():
     """API Price Index, turned into the llmprices.org shape the rest of this job reads."""
     data = json.loads(get(INDEX_PRICES, accept="application/json"))
-    catalog = load("catalog.json", {}) or {}
-    lab_of = {}
-    for key, m in catalog.items():
-        for k in {_norm(key), _norm(m.get("id")), _norm(m.get("name"))}:
-            if k:
-                lab_of.setdefault(k, key.split("/", 1)[0].lower())
+    lab_of = catalog_labs()
     models, seen = [], set()
     for x in data.get("models", []):
         p = x.get("pricing") or {}
@@ -999,7 +1015,7 @@ def index_prices():
         if api in seen:
             continue
         seen.add(api)
-        m = {"name": name, "api_id": api, "vendor": (x.get("provider") or {}).get("name") or prov,
+        m = {"name": name, "api_id": api, "vendor": VENDOR_NAMES.get(prov) or (x.get("provider") or {}).get("name") or prov,
              "input": p["input_per_mtok"], "output": p["output_per_mtok"],
              "cache": p.get("cached_input_per_mtok"), "context_window": _context(x.get("context_window")),
              "pricingUrl": p.get("source_url"), "verified": (p.get("verified_at") or "")[:10] or None,
@@ -1012,18 +1028,85 @@ def index_prices():
     return models, meta
 
 
+def models_dev_prices():
+    """Main price source: each lab's own listing on models.dev (MIT), the same data as Releases.
+    New models are priced the day they come out."""
+    data = json.loads(get("https://models.dev/api.json", accept="application/json"))
+    lab_of = catalog_labs()
+    models = []
+    for lab in MODELS_DEV_LABS:
+        for mid, m in ((data.get(lab) or {}).get("models") or {}).items():
+            # A lab's API also serves other labs' models (DeepSeek on Alibaba Cloud); skip those.
+            maker = lab_of.get(_norm(mid)) or lab_of.get(_norm(m.get("name")))
+            if maker and maker not in MAKER_LABS.get(lab, {lab}):
+                continue
+            cost = m.get("cost") or {}
+            if cost.get("input") is None or cost.get("output") is None:
+                continue
+            if m.get("status") == "deprecated":
+                continue
+            # Token prices only: image, video and speech models are priced per item or second.
+            if "text" not in ((m.get("modalities") or {}).get("output") or ["text"]):
+                continue
+            x = {"name": m.get("name") or mid, "api_id": mid, "vendor": VENDOR_NAMES.get(lab, lab),
+                 "input": cost["input"], "output": cost["output"], "cache": cost.get("cache_read"),
+                 "context_window": _context((m.get("limit") or {}).get("context")),
+                 "index_release": m.get("release_date")}
+            models.append({k: v for k, v in x.items() if v is not None})
+    if len(models) < 50:
+        raise ValueError(f"models.dev prices look incomplete ({len(models)} models)")
+    meta = {"source": "models.dev", "sourceUrl": "https://models.dev", "license": "MIT",
+            "updated": time.strftime("%Y-%m-%d", time.gmtime(NOW))}
+    return models, meta
+
+
+def fill_from_index(models, index_models):
+    """Adds what models.dev lacks from API Price Index: the pricing page link, the day the price was
+    checked, a cached price when missing, and models.dev hasn't listed yet. models.dev prices win."""
+    by_key = {}
+    for x in index_models:
+        for k in {_norm(x.get("api_id")), _norm(x.get("name"))}:
+            if k:
+                by_key.setdefault((x["vendor"], k), x)
+    used = set()
+    for m in models:
+        match = by_key.get((m["vendor"], _norm(m["api_id"]))) or by_key.get((m["vendor"], _norm(m["name"])))
+        if not match:
+            continue
+        used.add(id(match))
+        for k in ("pricingUrl", "verified", "cache", "context_window"):
+            if m.get(k) is None and match.get(k) is not None:
+                m[k] = match[k]
+    names = {(m["vendor"], _norm(m["name"])) for m in models}
+    extra = [x for x in index_models if id(x) not in used and (x["vendor"], _norm(x["name"])) not in names]
+    return models + extra
+
+
 def build_prices():
     prev = load(os.path.join(PREV, "prices.json"), {})
     try:
+        # Order: models.dev, filled in from API Price Index; API Price Index alone; llmprices.org.
         try:
-            # Main source: API Price Index (lab-direct prices, checked daily).
-            models, meta = index_prices()
+            index_models, index_meta = index_prices()
         except Exception as ex:
-            log("API Price Index failed, trying llmprices.org", ex)
-            data = json.loads(get("https://llmprices.org/api/v1/prices", accept="application/json"))
-            models = data["models"]
-            meta = {"source": "llmprices.org", "sourceUrl": "https://llmprices.org",
-                    "license": "CC BY 4.0", "updated": data.get("updated")}
+            log("API Price Index failed", ex)
+            index_models, index_meta = None, None
+        try:
+            models, meta = models_dev_prices()
+            if index_models:
+                models = fill_from_index(models, index_models)
+                meta["license"] = "MIT and CC BY 4.0"
+                meta["also"] = "API Price Index"
+                meta["alsoUrl"] = "https://apipriceindex.com"
+        except Exception as ex:
+            log("models.dev prices failed", ex)
+            if index_models:
+                models, meta = index_models, index_meta
+            else:
+                data = json.loads(get("https://llmprices.org/api/v1/prices", accept="application/json"))
+                models = data["models"]
+                meta = {"source": "llmprices.org", "sourceUrl": "https://llmprices.org",
+                        "license": "CC BY 4.0", "updated": data.get("updated")}
     except Exception as ex:
         log("prices failed", ex)
         if prev:
@@ -1081,13 +1164,14 @@ def build_prices():
         if primary and primary.get("source"):
             x["pricingUrl"] = primary["source"].get("url")
             x["verified"] = primary["source"].get("verified_at")
-        for k in ("pricingUrl", "verified"):  # API Price Index gives these directly
+        for k in ("pricingUrl", "verified"):  # set directly by models.dev and API Price Index rows
             if m.get(k) and not x.get(k):
                 x[k] = m[k]
         slim.append(x)
-    save("prices.json", {"updated": NOW, "sourceUpdated": meta["updated"],
-                         "source": meta["source"], "sourceUrl": meta["sourceUrl"],
-                         "license": meta["license"], "models": slim, "changes": changes})
+    out = {"updated": NOW, "sourceUpdated": meta["updated"], "source": meta["source"],
+           "sourceUrl": meta["sourceUrl"], "license": meta["license"], "also": meta.get("also"),
+           "alsoUrl": meta.get("alsoUrl"), "models": slim, "changes": changes}
+    save("prices.json", {k: v for k, v in out.items() if v is not None})
     return f"ok from {meta['source']}, {len(models)} models, {len(changes)} changes on record"
 
 
