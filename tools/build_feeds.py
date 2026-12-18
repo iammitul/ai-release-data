@@ -960,6 +960,13 @@ def build_prices():
     except Exception as ex:
         log("prices failed", ex)
         if prev:
+            # Release dates come from our own catalog, so they still get filled in.
+            index = release_dates()
+            for x in prev.get("models", []):
+                if not x.get("released"):
+                    r = released_for(x, index)
+                    if r:
+                        x["released"] = r
             save("prices.json", prev)
         return f"failed: {ex}"[:120]
     before = {m["api_id"]: m for m in prev.get("models", [])}
