@@ -952,10 +952,10 @@ def released_for(m, index):
     return None
 
 
-# Backup when llmprices.org is down: API Price Index (CC BY 4.0, credit "API Price Index").
+# Main price source: API Price Index (CC BY 4.0, credit "API Price Index"); llmprices.org is the backup.
 # It lists every host; we keep only a lab's own API, so prices match what the lab charges.
-BACKUP_PRICES = "https://apipriceindex.com/api/all.json"
-BACKUP_MAKERS = {"openai", "anthropic", "google", "xai", "mistral", "deepseek", "alibaba", "moonshot",
+INDEX_PRICES = "https://apipriceindex.com/api/all.json"
+INDEX_MAKERS = {"openai", "anthropic", "google", "xai", "mistral", "deepseek", "alibaba", "moonshot",
                  "z-ai", "minimax", "cohere", "meta", "baidu", "reka", "stepfun", "xiaomi", "tencent",
                  "longcat", "upstage", "liquid", "inception", "poolside"}
 # The same lab under the price list's id and our catalog's id.
@@ -973,9 +973,9 @@ def _context(n):
     return f"{round(n / 1000)}K"
 
 
-def backup_prices():
+def index_prices():
     """API Price Index, turned into the llmprices.org shape the rest of this job reads."""
-    data = json.loads(get(BACKUP_PRICES, accept="application/json"))
+    data = json.loads(get(INDEX_PRICES, accept="application/json"))
     catalog = load("catalog.json", {}) or {}
     lab_of = {}
     for key, m in catalog.items():
@@ -986,7 +986,7 @@ def backup_prices():
     for x in data.get("models", []):
         p = x.get("pricing") or {}
         prov = (x.get("provider") or {}).get("id", "")
-        if x.get("category") != "llm-chat" or prov not in BACKUP_MAKERS:
+        if x.get("category") != "llm-chat" or prov not in INDEX_MAKERS:
             continue
         if p.get("input_per_mtok") is None or p.get("output_per_mtok") is None:
             continue
@@ -1003,10 +1003,10 @@ def backup_prices():
              "input": p["input_per_mtok"], "output": p["output_per_mtok"],
              "cache": p.get("cached_input_per_mtok"), "context_window": _context(x.get("context_window")),
              "pricingUrl": p.get("source_url"), "verified": (p.get("verified_at") or "")[:10] or None,
-             "backup_release": x.get("release_date")}
+             "index_release": x.get("release_date")}
         models.append({k: v for k, v in m.items() if v is not None})
     if len(models) < 20:
-        raise ValueError(f"backup list looks incomplete ({len(models)} models)")
+        raise ValueError(f"price index looks incomplete ({len(models)} models)")
     meta = {"source": "API Price Index", "sourceUrl": "https://apipriceindex.com",
             "license": "CC BY 4.0", "updated": (data.get("as_of") or "")[:10] or None}
     return models, meta
@@ -1016,13 +1016,14 @@ def build_prices():
     prev = load(os.path.join(PREV, "prices.json"), {})
     try:
         try:
+            # Main source: API Price Index (lab-direct prices, checked daily).
+            models, meta = index_prices()
+        except Exception as ex:
+            log("API Price Index failed, trying llmprices.org", ex)
             data = json.loads(get("https://llmprices.org/api/v1/prices", accept="application/json"))
             models = data["models"]
             meta = {"source": "llmprices.org", "sourceUrl": "https://llmprices.org",
                     "license": "CC BY 4.0", "updated": data.get("updated")}
-        except Exception as ex:
-            log("llmprices.org failed, trying the backup", ex)
-            models, meta = backup_prices()
     except Exception as ex:
         log("prices failed", ex)
         if prev:
@@ -1073,14 +1074,14 @@ def build_prices():
         listed = old.get("listed") or listed_from_log.get(m["api_id"]) or (today if before and same_source and not old else None)
         if listed:
             x["listed"] = listed
-        released = released_for(m, index) or m.get("backup_release")
+        released = released_for(m, index) or m.get("index_release")
         if released:
             x["released"] = released
         primary = next((p for p in m.get("prices") or [] if p.get("primary")), None)
         if primary and primary.get("source"):
             x["pricingUrl"] = primary["source"].get("url")
             x["verified"] = primary["source"].get("verified_at")
-        for k in ("pricingUrl", "verified"):  # the backup gives these directly
+        for k in ("pricingUrl", "verified"):  # API Price Index gives these directly
             if m.get(k) and not x.get(k):
                 x[k] = m[k]
         slim.append(x)
