@@ -1019,7 +1019,7 @@ def build_prices():
             data = json.loads(get("https://llmprices.org/api/v1/prices", accept="application/json"))
             models = data["models"]
             meta = {"source": "llmprices.org", "sourceUrl": "https://llmprices.org",
-                    "license": data.get("license"), "updated": data.get("updated")}
+                    "license": "CC BY 4.0", "updated": data.get("updated")}
         except Exception as ex:
             log("llmprices.org failed, trying the backup", ex)
             models, meta = backup_prices()
