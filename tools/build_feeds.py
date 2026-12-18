@@ -983,7 +983,7 @@ def build_prices():
     keep = ("name", "api_id", "vendor", "input", "output", "cache", "batch_input", "batch_output",
             "context_window", "price_change_date", "input_after", "output_after", "deprecated")
     # "listed": the day a model first showed up in this price list (known from Nov 2026 on).
-    # "released": its release date from our catalog, else the listed day, for the Newest sort.
+    # "released": its release date from our catalog. The app's Newest sort uses it, else "listed".
     listed_from_log = {}
     for c in changes:
         if c.get("kind") == "new":
@@ -997,7 +997,7 @@ def build_prices():
         listed = old.get("listed") or listed_from_log.get(m["api_id"]) or (today if before and not old else None)
         if listed:
             x["listed"] = listed
-        released = released_for(m, index) or listed
+        released = released_for(m, index)
         if released:
             x["released"] = released
         primary = next((p for p in m.get("prices") or [] if p.get("primary")), None)
