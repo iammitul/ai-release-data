@@ -918,6 +918,40 @@ def hf_model_items(sources, fetched, state):
 PRICE_FIELDS = ("input", "output", "cache", "batch_input", "batch_output")
 
 
+def _norm(text):
+    """"Qwen/Qwen3.5-122B-A10B", "claude-opus-4.5" and "Claude Opus 4.5" all become comparable."""
+    text = (text or "").lower().rsplit("/", 1)[-1]
+    return re.sub(r"[^a-z0-9]+", "-", text).strip("-")
+
+
+def release_dates(catalog_path="catalog.json"):
+    """Release date of every catalog model, by normalized id and by normalized name."""
+    catalog = load(catalog_path, {}) or {}
+    index = {}
+    for key, m in catalog.items():
+        date = m.get("release_date")
+        if not date:
+            continue
+        lab = (key.split("/", 1)[0] + " " + (m.get("lab") or "")).lower()
+        for k in {_norm(key), _norm(m.get("id")), _norm(m.get("name"))}:
+            if k:
+                index.setdefault(k, []).append((lab, date))
+    return index
+
+
+def released_for(m, index):
+    """The model's release date from our catalog, or None. A same-named model from the
+    price list's vendor wins; otherwise the earliest date (the original, not a re-listing)."""
+    for k in (_norm(m.get("api_id")), _norm(m.get("name"))):
+        found = index.get(k)
+        if not found:
+            continue
+        vendor = (m.get("vendor") or "").lower()
+        own = [d for lab, d in found if vendor and vendor in lab]
+        return min(own or [d for _, d in found])
+    return None
+
+
 def build_prices():
     prev = load(os.path.join(PREV, "prices.json"), {})
     try:
@@ -948,9 +982,24 @@ def build_prices():
     changes = [c for c in changes if c["ts"] >= NOW - 180 * DAY][-400:]
     keep = ("name", "api_id", "vendor", "input", "output", "cache", "batch_input", "batch_output",
             "context_window", "price_change_date", "input_after", "output_after", "deprecated")
+    # "listed": the day a model first showed up in this price list (known from Nov 2026 on).
+    # "released": its release date from our catalog, else the listed day, for the Newest sort.
+    listed_from_log = {}
+    for c in changes:
+        if c.get("kind") == "new":
+            listed_from_log.setdefault(c["model"], time.strftime("%Y-%m-%d", time.gmtime(c["ts"])))
+    index = release_dates()
+    today = time.strftime("%Y-%m-%d", time.gmtime(NOW))
     slim = []
     for m in models:
         x = {k: m[k] for k in keep if m.get(k) is not None}
+        old = before.get(m["api_id"], {})
+        listed = old.get("listed") or listed_from_log.get(m["api_id"]) or (today if before and not old else None)
+        if listed:
+            x["listed"] = listed
+        released = released_for(m, index) or listed
+        if released:
+            x["released"] = released
         primary = next((p for p in m.get("prices") or [] if p.get("primary")), None)
         if primary and primary.get("source"):
             x["pricingUrl"] = primary["source"].get("url")
