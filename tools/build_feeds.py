@@ -952,11 +952,77 @@ def released_for(m, index):
     return None
 
 
+# Backup when llmprices.org is down: API Price Index (CC BY 4.0, credit "API Price Index").
+# It lists every host; we keep only a lab's own API, so prices match what the lab charges.
+BACKUP_PRICES = "https://apipriceindex.com/api/all.json"
+BACKUP_MAKERS = {"openai", "anthropic", "google", "xai", "mistral", "deepseek", "alibaba", "moonshot",
+                 "z-ai", "minimax", "cohere", "meta", "baidu", "reka", "stepfun", "xiaomi", "tencent",
+                 "longcat", "upstage", "liquid", "inception", "poolside"}
+# The same lab under the price list's id and our catalog's id.
+MAKER_LABS = {"z-ai": {"zhipuai", "z-ai", "zai"}, "moonshot": {"moonshotai", "moonshot"},
+              "alibaba": {"alibaba", "qwen"}, "google": {"google", "gemini"}, "meta": {"meta", "meta-llama"},
+              "xai": {"xai", "x-ai"}, "mistral": {"mistral", "mistralai"}, "longcat": {"meituan", "longcat"}}
+
+
+def _context(n):
+    if not isinstance(n, (int, float)) or n <= 0:
+        return None
+    if n >= 1_000_000:
+        v = n / 1_000_000
+        return (f"{v:.2f}".rstrip("0").rstrip(".")) + "M"
+    return f"{round(n / 1000)}K"
+
+
+def backup_prices():
+    """API Price Index, turned into the llmprices.org shape the rest of this job reads."""
+    data = json.loads(get(BACKUP_PRICES, accept="application/json"))
+    catalog = load("catalog.json", {}) or {}
+    lab_of = {}
+    for key, m in catalog.items():
+        for k in {_norm(key), _norm(m.get("id")), _norm(m.get("name"))}:
+            if k:
+                lab_of.setdefault(k, key.split("/", 1)[0].lower())
+    models, seen = [], set()
+    for x in data.get("models", []):
+        p = x.get("pricing") or {}
+        prov = (x.get("provider") or {}).get("id", "")
+        if x.get("category") != "llm-chat" or prov not in BACKUP_MAKERS:
+            continue
+        if p.get("input_per_mtok") is None or p.get("output_per_mtok") is None:
+            continue
+        name = re.sub(r"\s*\([^)]*\)\s*$", "", x.get("name") or "")
+        api = (x.get("api") or {}).get("model") or x.get("base_model") or name
+        # A lab hosting someone else's model (Claude on Google Cloud) is not that model's price.
+        lab = lab_of.get(_norm(api)) or lab_of.get(_norm(name))
+        if lab and lab not in MAKER_LABS.get(prov, {prov}):
+            continue
+        if api in seen:
+            continue
+        seen.add(api)
+        m = {"name": name, "api_id": api, "vendor": (x.get("provider") or {}).get("name") or prov,
+             "input": p["input_per_mtok"], "output": p["output_per_mtok"],
+             "cache": p.get("cached_input_per_mtok"), "context_window": _context(x.get("context_window")),
+             "pricingUrl": p.get("source_url"), "verified": (p.get("verified_at") or "")[:10] or None,
+             "backup_release": x.get("release_date")}
+        models.append({k: v for k, v in m.items() if v is not None})
+    if len(models) < 20:
+        raise ValueError(f"backup list looks incomplete ({len(models)} models)")
+    meta = {"source": "API Price Index", "sourceUrl": "https://apipriceindex.com",
+            "license": "CC BY 4.0", "updated": (data.get("as_of") or "")[:10] or None}
+    return models, meta
+
+
 def build_prices():
     prev = load(os.path.join(PREV, "prices.json"), {})
     try:
-        data = json.loads(get("https://llmprices.org/api/v1/prices", accept="application/json"))
-        models = data["models"]
+        try:
+            data = json.loads(get("https://llmprices.org/api/v1/prices", accept="application/json"))
+            models = data["models"]
+            meta = {"source": "llmprices.org", "sourceUrl": "https://llmprices.org",
+                    "license": data.get("license"), "updated": data.get("updated")}
+        except Exception as ex:
+            log("llmprices.org failed, trying the backup", ex)
+            models, meta = backup_prices()
     except Exception as ex:
         log("prices failed", ex)
         if prev:
@@ -971,7 +1037,10 @@ def build_prices():
         return f"failed: {ex}"[:120]
     before = {m["api_id"]: m for m in prev.get("models", [])}
     changes = prev.get("changes", [])
-    if before:
+    # Two sources never quite agree; comparing across a switch would alert price changes
+    # (and "new" models) that never happened. Changes count only within one source.
+    same_source = prev.get("source", "llmprices.org") == meta["source"]
+    if before and same_source:
         for m in models:
             old = before.get(m["api_id"])
             if not old:
@@ -1001,21 +1070,24 @@ def build_prices():
     for m in models:
         x = {k: m[k] for k in keep if m.get(k) is not None}
         old = before.get(m["api_id"], {})
-        listed = old.get("listed") or listed_from_log.get(m["api_id"]) or (today if before and not old else None)
+        listed = old.get("listed") or listed_from_log.get(m["api_id"]) or (today if before and same_source and not old else None)
         if listed:
             x["listed"] = listed
-        released = released_for(m, index)
+        released = released_for(m, index) or m.get("backup_release")
         if released:
             x["released"] = released
         primary = next((p for p in m.get("prices") or [] if p.get("primary")), None)
         if primary and primary.get("source"):
             x["pricingUrl"] = primary["source"].get("url")
             x["verified"] = primary["source"].get("verified_at")
+        for k in ("pricingUrl", "verified"):  # the backup gives these directly
+            if m.get(k) and not x.get(k):
+                x[k] = m[k]
         slim.append(x)
-    save("prices.json", {"updated": NOW, "sourceUpdated": data.get("updated"),
-                         "source": "llmprices.org", "sourceUrl": "https://llmprices.org",
-                         "license": data.get("license"), "models": slim, "changes": changes})
-    return f"ok, {len(models)} models, {len(changes)} changes on record"
+    save("prices.json", {"updated": NOW, "sourceUpdated": meta["updated"],
+                         "source": meta["source"], "sourceUrl": meta["sourceUrl"],
+                         "license": meta["license"], "models": slim, "changes": changes})
+    return f"ok from {meta['source']}, {len(models)} models, {len(changes)} changes on record"
 
 
 # ---------------------------------------------------------------- main
