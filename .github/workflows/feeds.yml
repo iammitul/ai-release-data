@@ -26,10 +26,33 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install feedparser==6.0.11
+      # A failed fetch must never look like a first run: building from nothing and publishing
+      # would wipe the price-change history and every cache. So retry, and if the previous
+      # output still can't be read, stop here; the feeds branch stays as it is until next run.
       - name: Get the previous output
         run: |
-          mkdir -p prev out
-          if git fetch --depth 1 origin feeds; then git archive FETCH_HEAD | tar -x -C prev; fi
+          mkdir -p out
+          got=no
+          for try in 1 2 3 4 5; do
+            rm -rf prev && mkdir prev
+            if git fetch --depth 1 origin feeds && git archive FETCH_HEAD | tar -x -C prev; then
+              got=yes; break
+            fi
+            rc=0
+            git ls-remote --exit-code --heads origin feeds > /dev/null || rc=$?
+            # Exit code 2 means GitHub answered and there is no feeds branch at all.
+            if [ "$rc" = 2 ]; then rm -rf prev && mkdir prev; got=first; break; fi
+            echo "Previous output not read (try $try), waiting"
+            sleep $((try * 20))
+          done
+          if [ "$got" = no ]; then
+            echo "::error::Could not read the previous output, so this run doesn't publish."
+            exit 1
+          fi
+          if [ -f prev/prices.json ] && ! python3 -c "import json,sys; json.load(open(sys.argv[1]))" prev/prices.json; then
+            echo "::error::The previous prices.json can't be read, so this run doesn't publish."
+            exit 1
+          fi
       - name: Build feeds
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -44,6 +67,9 @@ jobs:
         run: python3 tools/build_added.py catalog.json prev out || cp prev/added.json out/ 2>/dev/null || true
       - name: Report
         run: cat out/report.md out/benchmarks_report.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
+      # Second guard: never publish a result that has lost recent price changes.
+      - name: Check the new output
+        run: python3 tools/check_publish.py prev out
       - name: Publish to the feeds branch
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
