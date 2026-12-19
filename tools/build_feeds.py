@@ -223,6 +223,82 @@ DESC_RE = [re.compile(p, re.I) for p in (
 )]
 
 
+def blocked_host(url):
+    host = urllib.parse.urlsplit(url).netloc.lower()
+    return any(host == h or host.endswith("." + h) for h in NO_PREVIEW_HOSTS)
+
+
+# A site's stock line, the same on every page ("A Blog post by NVIDIA on Hugging Face").
+GENERIC_DESC_RE = re.compile(r"^an? (blog )?post by .{1,80} on hugging face\.?$|^we.re on a journey to advance and democratize"
+                             r"|^contribute to \S+ development by creating an account on github", re.I)
+
+
+def norm_desc(d):
+    return re.sub(r"\s+", " ", (d or "").lower()).strip(" .…")
+
+
+def generic_descriptions(items, cache):
+    """Descriptions that three or more cards from one site share are the site's tagline, not the story's."""
+    count = {}
+    for it in items:
+        d = norm_desc((cache.get(it["id"]) or {}).get("d"))
+        if d:
+            key = (urllib.parse.urlsplit(it.get("url") or "").netloc.lower(), d)
+            count[key] = count.get(key, 0) + 1
+    return {k for k, n in count.items() if n >= 3}
+
+
+def fill_summary(it, c, generic):
+    """A card that arrived with no summary (1.16): the maker's own post text on Hacker News,
+    else the page's description, unless that only repeats the title or is the site's stock line."""
+    title = it["title"].lower()
+    github = urllib.parse.urlsplit(it.get("url") or "").netloc.lower() == "github.com"
+    for d in (c.get("hx"), c.get("d")):
+        d = JUNK.sub("", text(d or "")).strip()
+        if github:          # GitHub adds " - owner/repo" to the repo's own description
+            d = re.sub(r"\s+-\s+[\w.-]+/[\w.-]+$", "", d)
+        nd = norm_desc(d)
+        if not nd or nd in title or len(nd) < 12 or GENERIC_DESC_RE.search(d):
+            continue
+        if (urllib.parse.urlsplit(it.get("url") or "").netloc.lower(), nd) in generic:
+            continue
+        return trim(d)
+    return ""
+
+
+HN_ITEM = "https://hacker-news.firebaseio.com/v0/item/{}.json"
+HN_PER_RUN = 300
+
+
+def hn_texts(items, cache):
+    """Show HN, Launch HN and similar posts: the text the maker wrote on Hacker News, read once per post."""
+    todo = [i for i in items if i.get("_hnid") and "hx" not in (cache.get(i["id"]) or {})
+            and (cache.get(i["id"]) or {}).get("hn", 0) < OG_TRIES][:HN_PER_RUN]
+    if not todo:
+        return
+
+    def one(it):
+        try:
+            return it, json.loads(get(HN_ITEM.format(it["_hnid"]), accept="application/json") or b"null"), None
+        except Exception as e:
+            return it, None, f"{type(e).__name__}: {str(e)[:80]}"
+
+    got = failed = 0
+    with cf.ThreadPoolExecutor(16) as pool:
+        for it, post, err in pool.map(one, todo):
+            c = dict(cache.get(it["id"]) or {})
+            c["t"] = NOW
+            if err:
+                c["hn"] = c.get("hn", 0) + 1
+                failed += 1
+            else:
+                c.pop("hn", None)
+                c["hx"] = text((post or {}).get("text") or "")
+                got += bool(c["hx"])
+            cache[it["id"]] = c
+    log(f"Hacker News: maker text for {got} of {len(todo)} posts, {failed} failed")
+
+
 def page_image(url):
     return page_meta(url)[0]
 
@@ -230,8 +306,7 @@ def page_image(url):
 def page_meta(url):
     """The preview image and description a page gives to link previews (og:image, og:description).
     Either is "" when the page has none. Raises on a network error so the page can be tried again."""
-    host = urllib.parse.urlsplit(url).netloc.lower()
-    if any(host == h or host.endswith("." + h) for h in NO_PREVIEW_HOSTS):
+    if blocked_host(url):
         return "", ""
     req = urllib.request.Request(url, headers={"User-Agent": BROWSER_UA, "Accept": "text/html,*/*;q=0.5",
                                                "Accept-Language": "en"})
@@ -267,15 +342,21 @@ def add_previews(items, sources):
     cache = STATE.setdefault("og", {})
     page_desc = {s["id"] for s in sources if s.get("page_summary")}
     ph_thumbs(items, cache)
+    ph_by_slug(items, cache)
     ph_by_name(items, cache)
+    hn_texts(items, cache)
 
     def wanted(i):
-        c = cache.get(i["id"])
-        if c is not None and c.get("u") is None and c.get("n", 0) >= OG_TRIES:
+        if blocked_host(i.get("url") or ""):
             return False
+        c = cache.get(i["id"])
+        if c is not None and c.get("n", 0) >= OG_TRIES and (c.get("u") is None or "d" not in c):
+            return False
+        # A card with no summary gets the page's description too (1.16), so read its page once.
+        want_desc = i["src"] in page_desc or not i.get("summary")
         if c is None or c.get("u") is None:
-            return not i.get("image") or i["src"] in page_desc
-        return i["src"] in page_desc and "d" not in c
+            return not i.get("image") or want_desc
+        return want_desc and "d" not in c
 
     todo = [i for i in items if i.get("url") and wanted(i)][:OG_PER_RUN]
 
@@ -295,13 +376,16 @@ def add_previews(items, sources):
     if todo:
         with cf.ThreadPoolExecutor(16) as pool:
             for it, u, d, err in pool.map(one, todo):
-                c = cache.get(it["id"], {})
+                c = dict(cache.get(it["id"]) or {})   # keeps what other lookups saved (Hacker News text)
                 if err:
-                    cache[it["id"]] = {"u": None, "n": c.get("n", 0) + 1, "t": NOW}
+                    c.update(u=c.get("u") or None, n=c.get("n", 0) + 1, t=NOW)
                     failed += 1
                 else:
-                    cache[it["id"]] = {"u": c.get("u") or u, "d": d, "t": NOW}
+                    c.pop("n", None)
+                    c.update(u=c.get("u") or u, d=d, t=NOW)
                     found += bool(u)
+                cache[it["id"]] = c
+    generic = generic_descriptions(items, cache)
     for it in items:
         c = cache.get(it["id"]) or {}
         if not it.get("image") and c.get("u"):
@@ -310,8 +394,14 @@ def add_previews(items, sources):
             d = c["d"]
             # The page's own description replaces the feed's; none is better than alt text.
             it["summary"] = "" if not d or d.lower().rstrip("…. ").strip() in it["title"].lower() else trim(JUNK.sub("", d))
+        if c.get("pd"):
+            # Product Hunt: the maker's description says more than the one-line tagline.
+            it["summary"] = trim(c["pd"])
+        if not it.get("summary"):
+            it["summary"] = fill_summary(it, c, generic)
         it.pop("_page", None)
         it.pop("_phid", None)
+        it.pop("_hnid", None)
     for e in errors:
         log("  preview error:", e)
     STATE.setdefault("og_stats", []).append({"read": len(todo), "found": found, "failed": failed})
@@ -322,20 +412,40 @@ PH_TOKEN = os.environ.get("PH_TOKEN", "")
 PH_BATCH = 20
 
 
+def ph_wanted(it, cache):
+    """A launch still needs the API when we have no description from it yet (1.16), or no picture
+    and no answer. A launch the API didn't answer for is tried again on later runs, then left."""
+    c = cache.get(it["id"]) or {}
+    if c.get("pn", 0) >= OG_TRIES:
+        return False
+    return "pd" not in c or (not it.get("image") and not c.get("u") and not c.get("ph"))
+
+
+def ph_save(it, cache, post, how):
+    c = dict(cache.get(it["id"]) or {})
+    c.pop("pn", None)
+    c.update(u=c.get("u") or ph_picture(post), pd=ph_description(post), ph=c.get("ph") or how, t=NOW)
+    cache[it["id"]] = c
+    return bool(c["u"])
+
+
+def ph_missed(it, cache):
+    c = dict(cache.get(it["id"]) or {})
+    c.update(pn=c.get("pn", 0) + 1, t=NOW)
+    cache[it["id"]] = c
+
+
 def ph_thumbs(items, cache):
-    """Product Hunt: the launch's first gallery image (or its thumbnail) from the official API."""
-    todo = [i for i in items if i.get("_phid") and not i.get("image")
-            and (i["id"] not in cache or (cache[i["id"]].get("u") is None and cache[i["id"]].get("n", 0) < OG_TRIES)
-                 or cache[i["id"]].get("u") == "")]
-    todo = [i for i in todo if not (cache.get(i["id"]) or {}).get("ph")]
+    """Product Hunt: the launch's description and first gallery image (or its thumbnail) from the official API."""
+    todo = [i for i in items if i.get("_phid") and ph_wanted(i, cache)]
     if not todo or not PH_TOKEN:
         if todo:
             log("Product Hunt: no PH_TOKEN, skipping", len(todo), "launches")
         return
-    got = 0
+    got = missed = 0
     for k in range(0, len(todo), PH_BATCH):
         batch = todo[k:k + PH_BATCH]
-        q = "query {" + " ".join(f'p{n}: post(id: "{it["_phid"]}") {{ thumbnail {{ url }} media {{ type url }} }}'
+        q = "query {" + " ".join(f'p{n}: post(id: "{it["_phid"]}") {{ description thumbnail {{ url }} media {{ type url }} }}'
                                  for n, it in enumerate(batch)) + "}"
         try:
             data = ph_query(q)
@@ -343,10 +453,14 @@ def ph_thumbs(items, cache):
             log("Product Hunt API error:", type(e).__name__, str(e)[:120])
             return
         for n, it in enumerate(batch):
-            u = ph_picture(data.get(f"p{n}") or {})
-            cache[it["id"]] = {"u": u, "t": NOW, "ph": 1}
-            got += bool(u)
-    log(f"Product Hunt: {got} pictures for {len(todo)} launches")
+            post = data.get(f"p{n}")
+            # No answer for a launch (rate limit, an error) is not the same as a launch with no pictures.
+            if post is None:
+                ph_missed(it, cache)
+                missed += 1
+                continue
+            got += ph_save(it, cache, post, 1)
+    log(f"Product Hunt: {got} pictures for {len(todo)} launches, {missed} not answered")
 
 
 def ph_query(q):
@@ -355,7 +469,18 @@ def ph_query(q):
                                  headers={"Authorization": f"Bearer {PH_TOKEN}", "Content-Type": "application/json",
                                           "Accept": "application/json", "User-Agent": UA})
     with urllib.request.urlopen(req, timeout=30) as r:
-        return json.load(r).get("data") or {}
+        body = json.load(r)
+    if body.get("errors"):
+        log("  Product Hunt API says:", str(body["errors"])[:160])
+    if not body.get("data"):
+        raise RuntimeError("no data in the answer")
+    return body["data"]
+
+
+def ph_description(post):
+    """The maker's description. Kept only when it says more than the one-line tagline."""
+    d = text(post.get("description") or "")
+    return d if len(d) >= 20 else ""
 
 
 def ph_picture(post):
@@ -367,10 +492,42 @@ def ph_picture(post):
     return u
 
 
+def ph_by_slug(items, cache):
+    """Cards kept from earlier runs have no launch id, but their link has the product's name in
+    it, which is usually also the launch's. One batched lookup per 20 cards; misses go by name."""
+    todo = [i for i in items if i["src"].startswith("producthunt") and not i.get("_phid")
+            and ph_wanted(i, cache) and not (cache.get(i["id"]) or {}).get("ps")]
+    todo = [i for i in todo if re.search(r"producthunt\.com/(?:products|posts)/[\w-]+", i.get("url") or "")]
+    if not todo or not PH_TOKEN:
+        return
+    got = found = 0
+    for k in range(0, len(todo), PH_BATCH):
+        batch = todo[k:k + PH_BATCH]
+        slugs = [re.search(r"producthunt\.com/(?:products|posts)/([\w-]+)", i["url"]).group(1) for i in batch]
+        q = "query {" + " ".join(f'p{n}: post(slug: "{sl}") {{ name description thumbnail {{ url }} media {{ type url }} }}'
+                                 for n, sl in enumerate(slugs)) + "}"
+        try:
+            data = ph_query(q)
+        except Exception as e:
+            log("Product Hunt API error:", type(e).__name__, str(e)[:120])
+            return
+        for n, it in enumerate(batch):
+            post = data.get(f"p{n}")
+            names = {title_key(it["title"]), re.sub(r" by [a-z0-9 ]+$", "", title_key(it["title"]))}
+            if post and title_key(post.get("name")) in names:
+                found += 1
+                got += ph_save(it, cache, post, 3)
+            else:
+                c = dict(cache.get(it["id"]) or {})
+                c.update(ps=1, t=NOW)
+                cache[it["id"]] = c
+    log(f"Product Hunt by link: {found} of {len(todo)} older cards found, {got} with pictures")
+
+
 def ph_by_name(items, cache):
     """Cards kept from earlier runs have no launch id; match them to recent launches by name."""
-    todo = [i for i in items if i["src"].startswith("producthunt") and not i.get("_phid") and not i.get("image")
-            and (cache.get(i["id"]) or {}).get("ph") != 2]
+    todo = [i for i in items if i["src"].startswith("producthunt") and not i.get("_phid")
+            and ph_wanted(i, cache)]
     if not todo or not PH_TOKEN:
         return
     # The feed sometimes adds the maker ("Nano Banana 3 by Gemini"); the API name doesn't.
@@ -385,7 +542,7 @@ def ph_by_name(items, cache):
         while want and pages < 20:
             cursor = f', after: "{after}"' if after else ""
             data = ph_query('query { posts(featured: true, order: NEWEST, first: 50, postedAfter: "%s"%s) { pageInfo { endCursor hasNextPage } '
-                            'edges { node { name thumbnail { url } media { type url } } } } }' % (since, cursor))
+                            'edges { node { name description thumbnail { url } media { type url } } } } }' % (since, cursor))
             posts = data.get("posts") or {}
             edges = posts.get("edges") or []
             if pages == 0 and edges:
@@ -393,10 +550,8 @@ def ph_by_name(items, cache):
             for edge in edges:
                 node = edge.get("node") or {}
                 it = want.pop(title_key(node.get("name")), None)
-                if it is not None and (cache.get(it["id"]) or {}).get("ph") != 2:
-                    u = ph_picture(node)
-                    cache[it["id"]] = {"u": u, "t": NOW, "ph": 2}
-                    got += bool(u)
+                if it is not None:
+                    got += ph_save(it, cache, node, 2)
             pages += 1
             info = posts.get("pageInfo") or {}
             if not info.get("hasNextPage"):
@@ -404,10 +559,18 @@ def ph_by_name(items, cache):
             after = info.get("endCursor")
     except Exception as e:
         log("Product Hunt API error:", type(e).__name__, str(e)[:120])
-    if pages and not (posts.get("pageInfo") or {}).get("hasNextPage", True):
-        for it in want.values():          # searched every recent launch: give up on these
-            if (cache.get(it["id"]) or {}).get("ph") != 2:
-                cache[it["id"]] = {"u": "", "t": NOW, "ph": 2}
+    searched_all = pages and not (posts.get("pageInfo") or {}).get("hasNextPage", True)
+    if pages:
+        for it in {id(i): i for i in want.values()}.values():
+            c = dict(cache.get(it["id"]) or {})
+            if "pd" in c:
+                continue
+            c["pq"] = c.get("pq", 0) + 1
+            # Searched every recent launch, or a few runs of 20 pages found nothing: give up on these.
+            if searched_all or c["pq"] >= OG_TRIES:
+                c.update(u=c.get("u") or "", pd="", ph=c.get("ph") or 2)
+            c["t"] = NOW
+            cache[it["id"]] = c
     log(f"Product Hunt by name: {got} pictures for {len(todo)} older cards ({pages} pages)")
 
 
@@ -531,6 +694,10 @@ def items_from(src, entries):
         m = re.search(r"Post/(\d+)", e.get("id") or "") if "producthunt.com" in json.dumps(src.get("url")) else None
         if m:
             it["_phid"] = m.group(1)
+        if "hnrss.org" in json.dumps(src.get("url")):
+            h = re.search(r"news\.ycombinator\.com/item\?id=(\d+)", e.get("comments") or e.get("id") or "")
+            if h:
+                it["_hnid"] = h.group(1)
         if points is not None:
             it["pts"] = points
         out.append(it)
