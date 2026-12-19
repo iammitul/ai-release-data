@@ -1249,6 +1249,15 @@ def fill_from_index(models, index_models):
     return models + extra
 
 
+# ts 1796817600 = 2026-12-09 12:00 UTC
+SEED_CHANGES = [
+    {"model": "gpt-5.6-sol", "name": "GPT-5.6 Sol", "vendor": "OpenAI", "kind": "change",
+     "field": "input", "old": 4.0, "new": 5, "ts": 1796817600},
+    {"model": "gpt-5.6-sol", "name": "GPT-5.6 Sol", "vendor": "OpenAI", "kind": "change",
+     "field": "output", "old": 20.0, "new": 30, "ts": 1796817600},
+]
+
+
 def build_prices():
     prev = load(os.path.join(PREV, "prices.json"), {})
     try:
@@ -1306,6 +1315,12 @@ def build_prices():
                 changes.append({"model": m["api_id"], "name": m["name"], "vendor": m["vendor"],
                                 "kind": "announced", "date": m["price_change_date"],
                                 "input": m.get("input_after"), "output": m.get("output_after"), "ts": NOW})
+    # One-time backfill of a change both price sources agree on that was missed while llmprices.org
+    # was stale (OpenAI's GPT-5.6 Sol launch price of $4/$20 ended; $5/$30 confirmed Dec 9, date approximate).
+    for c in SEED_CHANGES:
+        if not any(x.get("model") == c["model"] and x.get("field") == c["field"] and x.get("kind") == "change"
+                   and x.get("new") == c["new"] for x in changes):
+            changes.append(dict(c))
     changes = [c for c in changes if c["ts"] >= NOW - 180 * DAY][-400:]
     keep = ("name", "api_id", "vendor", "input", "output", "cache", "batch_input", "batch_output",
             "context_window", "price_change_date", "input_after", "output_after", "deprecated")
