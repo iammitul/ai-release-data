@@ -72,6 +72,22 @@ for d, _, fs in os.walk(os.path.join(root, "models")):
         if mid.split("/")[0] in lab_names:
             m["lab"] = lab_names[mid.split("/")[0]]
         catalog[mid] = m
+# Confirmed releases models.dev doesn't list yet (often partner-only models), kept by hand in
+# tools/manual_models.json. Catalog only, never models.json. An entry steps aside on its own
+# once models.dev lists the same model (same id, an id that starts with it, or the same name),
+# so nothing shows twice; the log then says it can be deleted from the file.
+manual_file = os.path.join(os.path.dirname(os.path.abspath(__file__)), "manual_models.json")
+if os.path.exists(manual_file):
+    names = {m["name"].strip().lower() for m in catalog.values()}
+    for m in json.load(open(manual_file)):
+        mid = m["id"]
+        if any(k == mid or k.startswith(mid + "-") for k in catalog) or m["name"].strip().lower() in names:
+            print(f"models.dev now lists {m['name']}: it can be removed from manual_models.json")
+            continue
+        entry = {k: m[k] for k in ("id", "name", "description", "release_date", "open_weights", "modalities",
+                                   "limit", "license", "links", "benchmarks", "reasoning") if k in m}
+        entry["lab"] = lab_names.get(mid.split("/")[0]) or m.get("lab", "")
+        catalog[mid] = entry
 if len(models) < 50 or len(catalog) < len(models):
     sys.exit(f"Only {len(models)} models ({len(catalog)} in the catalog) found, refusing to write")
 os.makedirs(out, exist_ok=True)

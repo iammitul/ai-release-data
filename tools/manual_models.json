@@ -1,0 +1,22 @@
+[
+  {
+    "id": "google/gemini-titanium",
+    "name": "Gemini Titanium",
+    "lab": "Google",
+    "description": "Google's frontier cybersecurity model for vulnerability discovery, patching, malware reverse engineering and security operations. Only vetted partners can use it, through the Fairwind Beacon tier",
+    "release_date": "2026-12-16",
+    "open_weights": false,
+    "modalities": {"input": ["text"], "output": ["text"]},
+    "links": [{"label": "Google blog", "url": "https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-titanium-frontier-cyber-defense/", "type": "announcement"}]
+  },
+  {
+    "id": "openai/gpt-ada",
+    "name": "GPT-Ada",
+    "lab": "OpenAI",
+    "description": "The first model in OpenAI Voyager, an invite-only program for companies and research groups. Built for chip design, kernel optimization, software engineering, robotics and research, through Codex, the API and partner platforms",
+    "release_date": "2026-12-21",
+    "open_weights": false,
+    "modalities": {"input": ["text"], "output": ["text"]},
+    "links": [{"label": "OpenAI", "url": "https://openai.com/index/voyager/", "type": "announcement"}]
+  }
+]
