@@ -1,0 +1,22 @@
+{
+"posts": {
+"anthropic|expanding our safeguards on ai research": "2026-12-18",
+"anthropic|introducing claude opus 5 6 and claude sonnet 5 6": "2026-12-21",
+"anthropic|sharing our current approach to aligning claude": "2026-12-21",
+"anthropic|updating claude s constitution": "2026-12-21",
+"google|google s 2026 year in review research breakthroughs for the agentic era": "2026-12-18",
+"google|google s 70 most helpful tips and prompts of 2026": "2026-12-21",
+"google|introducing gemini helium": "2026-12-18",
+"nvidia|run any inference engine in its own container with a more modular dynamo": "2026-12-18",
+"openai|from better models to faster inference with etched": "2026-12-18",
+"openai|gpt ada helps physicists make progress on decades old problems": "2026-12-21",
+"openai|how a small wealth firm puts chatgpt codex and dots to work": "2026-12-18",
+"openai|how we built intelligent ui in chatgpt": "2026-12-18",
+"openai|introducing gpt live 1 2 with full duplex video": "2026-12-18",
+"openai|introducing openai voyager": "2026-12-21",
+"openai|market beyond your means": "2026-12-18",
+"openai|qodo reviews code 1 5x as fast with 50 fewer tokens": "2026-12-18",
+"openai|staying in the loop measuring human oversight of agent mediated ai research": "2026-12-18",
+"openai|the next generation of game development": "2026-12-21"
+}
+}
