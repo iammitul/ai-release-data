@@ -14,6 +14,7 @@ into a failed run (and an email): a model type or a hiding flag we have not seen
 no new model for a long time.
 """
 import sys, os, json, tomllib, datetime
+import official
 root, out = sys.argv[1], sys.argv[2]
 def mod(m):
     if m == "application/pdf": return "pdf"
@@ -74,19 +75,21 @@ for d, _, fs in os.walk(os.path.join(root, "models")):
         catalog[mid] = m
 # Confirmed releases models.dev doesn't list yet (often partner-only models), kept by hand in
 # tools/manual_models.json. Catalog only, never models.json. An entry steps aside on its own
-# once models.dev lists the same model (same id, an id that starts with it, or the same name),
+# once models.dev lists the same model (official.same_model),
 # so nothing shows twice; the log then says it can be deleted from the file.
 manual_file = os.path.join(os.path.dirname(os.path.abspath(__file__)), "manual_models.json")
 if os.path.exists(manual_file):
-    names = {m["name"].strip().lower() for m in catalog.values()}
     for m in json.load(open(manual_file)):
         mid = m["id"]
-        if any(k == mid or k.startswith(mid + "-") for k in catalog) or m["name"].strip().lower() in names:
+        lab = mid.split("/")[0]
+        if any(official.same_model(lab, m["name"], m["release_date"], k, c["name"], c["release_date"]) for k, c in catalog.items()):
             print(f"models.dev now lists {m['name']}: it can be removed from manual_models.json")
             continue
         entry = {k: m[k] for k in ("id", "name", "description", "release_date", "open_weights", "modalities",
                                    "limit", "license", "links", "benchmarks", "reasoning") if k in m}
-        entry["lab"] = lab_names.get(mid.split("/")[0]) or m.get("lab", "")
+        entry["lab"] = lab_names.get(lab) or m.get("lab", "")
+        # Announced, not released to everyone: newer app versions show it that way.
+        entry["announced"], entry["unreleased"] = m["release_date"], True
         catalog[mid] = entry
 if len(models) < 50 or len(catalog) < len(models):
     sys.exit(f"Only {len(models)} models ({len(catalog)} in the catalog) found, refusing to write")

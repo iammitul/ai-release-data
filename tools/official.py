@@ -37,6 +37,11 @@ BARE_NUMBER = {"grok", "lyria", "genie", "veo", "imagen", "sora", "llama", "nano
 INTERNAL = re.compile(r"\binternal[- ]only\b|\b(?:not|never|no plans to) (?:be )?(?:releas|mak)\w* (?:it|this model|the model)\b", re.I)
 # Posts about a launch rather than the launch itself.
 FOLLOWUP = re.compile(r"under the hood|system card|addendum|bounty|\bhow (?:we|to)\b|\bguide\b|safety overview|responsibly|deep dive|what \d+ builders", re.I)
+# Real models from before this job started that models.dev never listed (or lists under another
+# name). A later post about them is not news.
+OLDER = ["GPT-Rosalind", "GPT-Red", "GPT-5.3 Instant", "GPT-5.1 Instant", "GPT-5.1 Thinking", "Sora 2",
+         "Grok Voice Think Fast 1.0", "Grok Voice Think Fast 2.0", "Grok Imagine 1.5", "Mistral OCR 4",
+         "Gemini 3.5 Flash Cyber", "Gemini Robotics 2", "Gemini Robotics", "Voxtral Transcribe 3"]
 # Kinds of model the app leaves out on purpose.
 SKIP = re.compile(r"\b(embed\w*|\w*embedding\w*|rerank\w*|decision|guard\w*|shield\w*|classifier|moderation|safeguard|parse)\b", re.I)
 VERB = r"(?:introducing|announcing|meet|launching|releasing|unveiling|presenting|say hello to)"
@@ -174,3 +179,31 @@ def find(lab, title, summary, known, page=None):
                     if name not in [x[0] for x in sure]:
                         sure.append((name, "named inside the post"))
     return sure, unsure
+
+
+def same_model(lab, name, day, cat_id, cat_name, cat_day):
+    """Whether a catalog entry is the model a lab announced on [day]. Same lab and same name,
+    or the same name with only "preview" or a version or date after it, released around then.
+    "Gemini 4 Live" is not "Gemini 4 Live Translate"."""
+    if cat_id.split("/")[0] != lab:
+        return False
+    if cat_id == slug(lab, name) or norm(cat_name) == norm(name):
+        return True
+    if re.fullmatch(re.escape(slug(lab, name)) + r"-(?:preview|beta|latest|\d[\d.-]*)+(?:-preview)?", cat_id):
+        return abs(_days(cat_day) - _days(day)) <= 45
+    return False
+
+
+def _days(d):
+    import datetime
+    d = (d + "-01-01")[:10] if len(d) < 7 else (d + "-01")[:10]
+    return datetime.date.fromisoformat(d).toordinal()
+
+
+def kind_of(name):
+    """Type for the app's filters, from the name; None means a text model."""
+    n = name.lower()
+    if re.search(r"\b(veo|sora|genie|video)\b", n): return "video"
+    if re.search(r"\b(nano banana|imagen|image|dall-e|imagine)\b", n): return "image"
+    if re.search(r"\b(lyria|whisper|voxtral|live|voice|tts|transcribe|speech|audio|duplex)\b", n): return "audio"
+    return None
