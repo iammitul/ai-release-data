@@ -1,17 +1,10 @@
 {
 "posts": {
-"anthropic|introducing claude opus 5 6 and claude sonnet 5 6": "2026-12-21",
-"anthropic|piloting a speed limit on ai self improvement": "2026-12-21",
-"anthropic|sharing our current approach to aligning claude": "2026-12-21",
-"anthropic|updating claude s constitution": "2026-12-21",
-"cohere|cohere and aleph alpha complete business combination creating a global sovereign ai powerhouse": "2026-12-21",
 "cohere|from ai agents to human agency four trends to watch in 2027": "2026-12-22",
 "google|6 ways to stick to your 2027 resolutions with search": "2026-12-28",
 "google|60 of our biggest announcements in 2026": "2026-12-29",
-"google|70 of our most helpful tips and prompts of 2026": "2026-12-21",
 "google|bringing real time security oversight to ai agents": "2026-12-22",
 "google|dedicated cryptanalysis safeguards for gemini": "2026-12-27",
-"google|google s 70 most helpful tips and prompts of 2026": "2026-12-21",
 "google|how we got gemini back to the frontier": "2026-12-22",
 "google|the latest ai news we announced in december 2026": "2026-12-29",
 "mistral|mistral discovery frontier ai in the hands of scientists": "2026-12-22",
@@ -19,12 +12,7 @@
 "openai|a sonnet for another machine a report of surprising agent behavior in eim 1": "2026-12-23",
 "openai|an update on openai s approach to safety cases": "2026-12-22",
 "openai|animating worlds": "2026-12-23",
-"openai|gpt ada helps physicists make progress on decades old problems": "2026-12-21",
-"openai|hebbia gets the right answer in 40 fewer steps with gpt 6 3": "2026-12-21",
-"openai|introducing gpt 6 2 cyber and cyber critical models in daybreak": "2026-12-21",
-"openai|introducing openai voyager": "2026-12-21",
 "openai|opening an openai office in canada": "2026-12-22",
-"openai|the new chatgpt for financial services gets smarter with gpt 6 3 astra": "2026-12-22",
-"openai|the next generation of game development": "2026-12-21"
+"openai|the new chatgpt for financial services gets smarter with gpt 6 3 astra": "2026-12-22"
 }
 }
